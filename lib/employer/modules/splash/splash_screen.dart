@@ -22,7 +22,12 @@ class SplashScreen extends StatelessWidget {
           child: Padding(
             // Keep logo clear of bottom brand curves on all aspect ratios.
             padding: EdgeInsets.only(bottom: size.height * 0.06),
-            child: const AppLogoWidget(width: 260, showTagline: true),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: (size.width * 0.7).clamp(0.0, 260.0),
+              ),
+              child: const AppLogoWidget(width: 260, showTagline: true),
+            ),
           ),
         ),
       ),

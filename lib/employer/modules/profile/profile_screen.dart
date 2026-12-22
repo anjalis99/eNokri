@@ -2,14 +2,16 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../localization/translation_keys.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
-import '../../utils/app_navigator.dart';
+import '../../theme/app_sizes.dart';
+import '../../widgets/app_back_button.dart';
+import '../../widgets/common_dialog.dart';
+import '../../widgets/employer_form_layout.dart';
 import '../dashboard/dashboard_controller.dart';
 import 'profile_controller.dart';
 import '../../utils/profile_sync.dart';
@@ -20,43 +22,71 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<ProfileController>();
-    DashboardController? dashCtrl;
-    try {
-      dashCtrl = Get.find<DashboardController>();
-    } catch (_) {}
+    final dashboard = Get.isRegistered<DashboardController>()
+        ? Get.find<DashboardController>()
+        : null;
+
+    Widget buildStats() {
+      final stats = dashboard?.stats;
+      final cards = [
+        _ProfileStatCard(
+          value: stats?.totalActiveJobs ?? 0,
+          label: TKeys.totalActiveJobs.tr,
+        ),
+        _ProfileStatCard(
+          value: stats?.totalInactiveJobs ?? 0,
+          label: TKeys.inactiveJobs.tr,
+        ),
+        _ProfileStatCard(
+          value: stats?.totalUserRequestedJobs ?? 0,
+          label: TKeys.jobRequests.tr,
+        ),
+        _ProfileStatCard(
+          value: stats?.totalHiredStaff ?? 0,
+          label: TKeys.hiredCandidates.tr,
+        ),
+      ];
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final largeLabels = MediaQuery.textScalerOf(context).scale(14) >= 24;
+          final columns = constraints.maxWidth < (largeLabels ? 400 : 252)
+              ? 1
+              : 2;
+          return Column(
+            children: [
+              for (var index = 0; index < cards.length; index += columns)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: columns == 1
+                      ? cards[index]
+                      : IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: cards[index]),
+                              const SizedBox(width: 10),
+                              Expanded(child: cards[index + 1]),
+                            ],
+                          ),
+                        ),
+                ),
+            ],
+          );
+        },
+      );
+    }
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: EmployerFormScroll(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ── Back button ──────────────────────────────
-              Padding(
-                padding: EdgeInsets.fromLTRB(4.w, 8.h, 16.w, 0),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                      onPressed: () {
-                        // One-tap back using this screen's navigator.
-                        if (Navigator.of(context).canPop()) {
-                          Navigator.of(context).pop();
-                          return;
-                        }
-                        AppNavigator.back();
-                      },
-                      padding: EdgeInsets.zero,
-                      constraints: BoxConstraints(
-                        minWidth: 40.w,
-                        minHeight: 40.w,
-                      ),
-                    ),
-                  ],
-                ),
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AppBackButton(),
               ),
-
               // ── Avatar + Name + Phone ────────────────────
               Obx(() {
                 final logo = controller.headerPhoto.value;
@@ -64,93 +94,67 @@ class ProfileScreen extends StatelessWidget {
                 final mobile = controller.headerMobile.value;
                 final initial = name.isNotEmpty ? name[0].toUpperCase() : 'E';
 
-                return Column(
-                  children: [
-                    SizedBox(height: 8.h),
-                    Container(
-                      padding: EdgeInsets.all(3.r),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.borderLight, width: 2),
-                      ),
-                      child: CircleAvatar(
-                        radius: 52.r,
-                        backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                        child: (logo != null && logo.isNotEmpty)
-                            ? ClipOval(
-                                child: CachedNetworkImage(
-                                  imageUrl: logo,
-                                  width: 104.r,
-                                  height: 104.r,
-                                  fit: BoxFit.cover,
-                                  placeholder: (_, __) => _avatarInitial(initial),
-                                  errorWidget: (_, __, ___) => _avatarInitial(initial),
-                                ),
-                              )
-                            : _avatarInitial(initial),
-                      ),
+                return _ProfileCard(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.borderLight,
+                              width: 2,
+                            ),
+                          ),
+                          child: CircleAvatar(
+                            radius: 40,
+                            backgroundColor: AppColors.primary.withValues(
+                              alpha: 0.1,
+                            ),
+                            child: (logo != null && logo.isNotEmpty)
+                                ? ClipOval(
+                                    child: CachedNetworkImage(
+                                      imageUrl: logo,
+                                      width: 80,
+                                      height: 80,
+                                      fit: BoxFit.cover,
+                                      placeholder: (_, __) =>
+                                          _avatarInitial(initial),
+                                      errorWidget: (_, __, ___) =>
+                                          _avatarInitial(initial),
+                                    ),
+                                  )
+                                : _avatarInitial(initial),
+                          ),
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          name,
+                          style: AppTextStyles.heading3.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          mobile,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.textSecondaryLight,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
-                    SizedBox(height: 12.h),
-                    Text(
-                      name,
-                      style: AppTextStyles.heading3.copyWith(fontWeight: FontWeight.w700),
-                      textAlign: TextAlign.center,
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      mobile,
-                      style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondaryLight),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+                  ),
                 );
               }),
 
-              SizedBox(height: 20.h),
+              SizedBox(height: 20),
 
-              // ── Stats grid ───────────────────────────────
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
-                child: Obx(() {
-                  final stats = dashCtrl?.stats;
-                  return GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 12.w,
-                    mainAxisSpacing: 12.h,
-                    childAspectRatio: 1.6,
-                    children: [
-                      _ProfileStatCard(
-                        value: '${stats?.totalActiveJobs ?? 0}',
-                        label: TKeys.totalActiveJobs.tr,
-                        bgColor: const Color(0xFF8B9BF4),
-                        waveColor: const Color(0xFF6B7CE4),
-                      ),
-                      _ProfileStatCard(
-                        value: '${stats?.totalInactiveJobs ?? 0}',
-                        label: TKeys.inactiveJobs.tr,
-                        bgColor: const Color(0xFFE89A80),
-                        waveColor: const Color(0xFFD07860),
-                      ),
-                      _ProfileStatCard(
-                        value: '${stats?.totalUserRequestedJobs ?? 0}',
-                        label: TKeys.jobRequests.tr,
-                        bgColor: const Color(0xFFD4B06A),
-                        waveColor: const Color(0xFFBE9848),
-                      ),
-                      _ProfileStatCard(
-                        value: '${stats?.totalHiredStaff ?? 0}',
-                        label: TKeys.hiredCandidates.tr,
-                        bgColor: const Color(0xFF7EC99A),
-                        waveColor: const Color(0xFF58B070),
-                      ),
-                    ],
-                  );
-                }),
-              ),
-
-              SizedBox(height: 8.h),
+              if (dashboard == null) buildStats() else Obx(buildStats),
+              const SizedBox(height: 8),
 
               // ── Menu items ───────────────────────────────
               _ProfileMenuItem(
@@ -163,8 +167,9 @@ class ProfileScreen extends StatelessWidget {
                     controller.showSuccess(result.trim());
                   }
                   unawaited(
-                    ProfileSync.refreshEverywhere(showLoading: false)
-                        .catchError((_) {}),
+                    ProfileSync.refreshEverywhere(
+                      showLoading: false,
+                    ).catchError((_) {}),
                   );
                 },
               ),
@@ -195,21 +200,20 @@ class ProfileScreen extends StatelessWidget {
               _ProfileMenuItem(
                 icon: Icons.translate_rounded,
                 label: TKeys.language.tr,
-                onTap:
-                    () => Get.toNamed(
-                      AppRoutes.language,
-                      arguments: {'fromApp': true},
-                    ),
+                onTap: () => Get.toNamed(
+                  AppRoutes.language,
+                  arguments: {'fromApp': true},
+                ),
               ),
 
               _ProfileMenuItem(
                 icon: Icons.power_settings_new_rounded,
                 label: TKeys.logout.tr,
                 destructive: true,
-                onTap: () => _confirmLogout(context, controller),
+                onTap: () => _confirmLogout(controller),
               ),
 
-              SizedBox(height: 32.h),
+              SizedBox(height: 32),
             ],
           ),
         ),
@@ -222,35 +226,18 @@ class ProfileScreen extends StatelessWidget {
     style: AppTextStyles.heading1.copyWith(color: AppColors.primary),
   );
 
-  void _confirmLogout(BuildContext context, ProfileController controller) {
+  void _confirmLogout(ProfileController controller) {
     Get.dialog(
-      AlertDialog(
-        title: Text(TKeys.logout.tr, style: AppTextStyles.heading4),
-        content: Text(
-          TKeys.logoutMessage.tr,
-          style: AppTextStyles.bodyMedium,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(
-              TKeys.cancel.tr,
-              style: AppTextStyles.labelMedium.copyWith(
-                color: AppColors.textSecondaryLight,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Get.back();
-              controller.logout();
-            },
-            child: Text(
-              TKeys.logout.tr,
-              style: AppTextStyles.labelMedium.copyWith(color: AppColors.error),
-            ),
-          ),
-        ],
+      AppCommonDialog(
+        title: TKeys.logout.tr,
+        message: TKeys.logoutMessage.tr,
+        confirmLabel: TKeys.logout.tr,
+        isDestructive: true,
+        onCancel: () => Get.back(),
+        onConfirm: () {
+          Get.back();
+          controller.logout();
+        },
       ),
     );
   }
@@ -268,7 +255,7 @@ class _ProfileCard extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
         side: const BorderSide(color: AppColors.borderLight),
       ),
       child: child,
@@ -277,55 +264,30 @@ class _ProfileCard extends StatelessWidget {
 }
 
 class _ProfileStatCard extends StatelessWidget {
-  const _ProfileStatCard({
-    required this.value,
-    required this.label,
-    required this.bgColor,
-    required this.waveColor,
-  });
-
-  final String value;
+  final int value;
   final String label;
-  final Color bgColor;
-  final Color waveColor;
+
+  const _ProfileStatCard({required this.value, required this.label});
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16.r),
-      child: ColoredBox(
-        color: bgColor,
-        child: Stack(
+    return _ProfileCard(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Positioned.fill(
-              child: CustomPaint(painter: _ProfileWavePainter(waveColor)),
+            Text(
+              '$value',
+              style: AppTextStyles.heading1.copyWith(
+                color: AppColors.secondary,
+              ),
             ),
-            Padding(
-              padding: EdgeInsets.all(12.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    value,
-                    style: TextStyle(
-                      fontSize: 26.sp,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      height: 1.1,
-                    ),
-                  ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white.withValues(alpha: 0.92),
-                      height: 1.3,
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondaryLight,
               ),
             ),
           ],
@@ -334,38 +296,6 @@ class _ProfileStatCard extends StatelessWidget {
     );
   }
 }
-
-class _ProfileWavePainter extends CustomPainter {
-  const _ProfileWavePainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, size.height * 0.60)
-      ..cubicTo(
-        size.width * 0.22, size.height * 0.38,
-        size.width * 0.48, size.height * 0.80,
-        size.width * 0.72, size.height * 0.55,
-      )
-      ..cubicTo(
-        size.width * 0.86, size.height * 0.42,
-        size.width * 0.94, size.height * 0.50,
-        size.width, size.height * 0.46,
-      )
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(path, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_ProfileWavePainter oldDelegate) =>
-      oldDelegate.color != color;
-}
-
-// ─── Menu item row ─────────────────────────────────────────────────────────
 
 class _ProfileMenuItem extends StatelessWidget {
   const _ProfileMenuItem({
@@ -383,20 +313,20 @@ class _ProfileMenuItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 4.h),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: _ProfileCard(
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
                 Icon(
                   icon,
-                  size: 22.sp,
-                  color: destructive ? AppColors.error : AppColors.textSecondaryLight,
+                  size: 22,
+                  color: destructive ? AppColors.error : AppColors.secondary,
                 ),
-                SizedBox(width: 12.w),
+                SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     label,
@@ -411,7 +341,7 @@ class _ProfileMenuItem extends StatelessWidget {
                 if (!destructive)
                   Icon(
                     Icons.chevron_right_rounded,
-                    size: 20.sp,
+                    size: 20,
                     color: AppColors.textHintLight,
                   ),
               ],

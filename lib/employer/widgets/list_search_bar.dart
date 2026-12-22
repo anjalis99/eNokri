@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../localization/translation_keys.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_sizes.dart';
 import '../theme/app_text_styles.dart';
 import 'empty_state_widget.dart';
+import 'common_loader.dart';
 
 /// Rounded search field used above My Jobs tab lists.
 class ListSearchBar extends StatefulWidget {
@@ -13,6 +14,8 @@ class ListSearchBar extends StatefulWidget {
   final String hint;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
+  final FocusNode? focusNode;
+  final ValueChanged<String>? onSubmitted;
 
   const ListSearchBar({
     super.key,
@@ -20,6 +23,8 @@ class ListSearchBar extends StatefulWidget {
     required this.hint,
     required this.onChanged,
     required this.onClear,
+    this.focusNode,
+    this.onSubmitted,
   });
 
   @override
@@ -27,7 +32,8 @@ class ListSearchBar extends StatefulWidget {
 }
 
 class _ListSearchBarState extends State<ListSearchBar> {
-  final _focusNode = FocusNode();
+  final _localFocusNode = FocusNode();
+  FocusNode get _focusNode => widget.focusNode ?? _localFocusNode;
 
   @override
   void initState() {
@@ -39,6 +45,10 @@ class _ListSearchBarState extends State<ListSearchBar> {
   @override
   void didUpdateWidget(covariant ListSearchBar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _localFocusNode).removeListener(_rebuild);
+      _focusNode.addListener(_rebuild);
+    }
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_rebuild);
       widget.controller.addListener(_rebuild);
@@ -48,7 +58,8 @@ class _ListSearchBarState extends State<ListSearchBar> {
   @override
   void dispose() {
     widget.controller.removeListener(_rebuild);
-    _focusNode.dispose();
+    _focusNode.removeListener(_rebuild);
+    _localFocusNode.dispose();
     super.dispose();
   }
 
@@ -62,18 +73,19 @@ class _ListSearchBarState extends State<ListSearchBar> {
     final hasText = widget.controller.text.isNotEmpty;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
-      height: 46.h,
+      constraints: const BoxConstraints(minHeight: 48),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
+        borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
         border: Border.all(
           color: focused ? AppColors.primary : AppColors.borderLight,
           width: focused ? 1.5 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: (focused ? AppColors.primary : Colors.black)
-                .withValues(alpha: focused ? 0.10 : 0.04),
+            color: (focused ? AppColors.primary : Colors.black).withValues(
+              alpha: focused ? 0.10 : 0.04,
+            ),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -81,24 +93,23 @@ class _ListSearchBarState extends State<ListSearchBar> {
       ),
       child: Row(
         children: [
-          SizedBox(width: 12.w),
+          const SizedBox(width: 12),
           Icon(
             Icons.search_rounded,
-            size: 20.sp,
+            size: 20,
             color: focused ? AppColors.primary : AppColors.textHintLight,
           ),
-          SizedBox(width: 8.w),
+          const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: widget.controller,
               focusNode: _focusNode,
               onChanged: widget.onChanged,
               textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _focusNode.unfocus(),
+              onSubmitted: widget.onSubmitted ?? (_) => _focusNode.unfocus(),
               cursorColor: AppColors.primary,
               style: AppTextStyles.inputText.copyWith(
                 color: AppColors.textPrimaryLight,
-                height: 1.3,
               ),
               decoration: InputDecoration(
                 isDense: true,
@@ -107,7 +118,6 @@ class _ListSearchBarState extends State<ListSearchBar> {
                 hintMaxLines: 1,
                 hintStyle: AppTextStyles.inputHint.copyWith(
                   color: AppColors.textHintLight,
-                  fontSize: 13.sp,
                 ),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
@@ -115,7 +125,7 @@ class _ListSearchBarState extends State<ListSearchBar> {
                 disabledBorder: InputBorder.none,
                 errorBorder: InputBorder.none,
                 focusedErrorBorder: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(vertical: 12.h),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),
@@ -124,23 +134,28 @@ class _ListSearchBarState extends State<ListSearchBar> {
             child: hasText
                 ? IconButton(
                     key: const ValueKey('clear'),
+                    tooltip: TKeys.clear.tr,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
+                    ),
                     splashRadius: 18,
                     icon: Container(
-                      width: 22.w,
-                      height: 22.w,
+                      width: 22,
+                      height: 22,
                       decoration: BoxDecoration(
                         color: AppColors.textHintLight.withValues(alpha: 0.18),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.close_rounded,
-                        size: 14.sp,
+                        size: 14,
                         color: AppColors.textSecondaryLight,
                       ),
                     ),
                     onPressed: widget.onClear,
                   )
-                : SizedBox(key: const ValueKey('none'), width: 12.w),
+                : const SizedBox(key: ValueKey('none'), width: 12),
           ),
         ],
       ),
@@ -156,20 +171,22 @@ class SearchResultsLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 10.h),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
       child: Row(
         children: [
           Icon(
             Icons.filter_list_rounded,
-            size: 16.sp,
+            size: 16,
             color: AppColors.textSecondaryLight,
           ),
-          SizedBox(width: 6.w),
-          Text(
-            TKeys.searchResultsCount.trParams({'count': '$count'}),
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textSecondaryLight,
-              fontWeight: FontWeight.w600,
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              TKeys.searchResultsCount.trParams({'count': '$count'}),
+              style: AppTextStyles.labelSmall.copyWith(
+                color: AppColors.textSecondaryLight,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -186,7 +203,7 @@ class SearchNoResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (searchingMore) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppLoader();
     }
     return EmptyStateWidget(
       icon: Icons.search_off_rounded,

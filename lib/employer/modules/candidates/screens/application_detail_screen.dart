@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -14,6 +13,9 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../widgets/app_back_button.dart';
 import '../../../widgets/empty_state_widget.dart';
+import '../../../widgets/common_loader.dart';
+import '../../../widgets/employer_form_layout.dart';
+import '../../../widgets/recruitment_components.dart';
 import '../../../widgets/premium_chip_widget.dart';
 import '../../../widgets/status_chip_widget.dart';
 
@@ -47,40 +49,34 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-
-    return SafeArea(
-      top: false,
-      bottom: true,
-      child: Scaffold(
-        appBar: AppBar(
-          leading: const AppBackButton(),
-          title: Text(TKeys.candidateDetails.tr, style: AppTextStyles.heading4),
-          centerTitle: true,
-          actions: [
-            Obx(
-              () => IconButton(
-                icon: Icon(
-                  ctrl.isSaved.value
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_outline_rounded,
-                ),
-                tooltip: (ctrl.isSaved.value
-                    ? TKeys.unsaveCandidate
-                    : TKeys.saveCandidate).tr,
-                onPressed: ctrl.isSavingBookmark.value ? null : ctrl.toggleSave,
-              ),
+    return Scaffold(
+      appBar: employerFormAppBar(
+        context,
+        TKeys.candidateDetails.tr,
+        const AppBackButton(),
+        trailing: Obx(
+          () => IconButton(
+            icon: Icon(
+              ctrl.isSaved.value
+                  ? Icons.bookmark_rounded
+                  : Icons.bookmark_outline_rounded,
+              color: AppColors.secondary,
             ),
-          ],
+            tooltip:
+                (ctrl.isSaved.value
+                        ? TKeys.unsaveCandidate
+                        : TKeys.saveCandidate)
+                    .tr,
+            onPressed: ctrl.isSavingBookmark.value ? null : ctrl.toggleSave,
+          ),
         ),
-        body: Column(
+      ),
+      body: RecruitmentContent(
+        child: Column(
           children: [
             Expanded(
               child: Obx(() {
-                if (ctrl.isLoading) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  );
-                }
+                if (ctrl.isLoading) return const AppLoader();
                 if (ctrl.isError) {
                   return AppErrorWidget(
                     message: ctrl.errorMessage,
@@ -90,32 +86,28 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
                 final data = ctrl.appData.value;
                 if (data == null) return const SizedBox.shrink();
                 return SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _ProfileHeader(data: data),
-                      SizedBox(height: 16.h),
+                      const SizedBox(height: 16),
                       _ApplicationInfoSection(data: data),
                       if (ctrl.userMessageText.isNotEmpty) ...[
-                        SizedBox(height: 20.h),
+                        const SizedBox(height: 16),
                         _MessageSection(ctrl: ctrl),
                       ],
-                      SizedBox(height: 20.h),
                       _SkillsSection(data: data),
-                      SizedBox(height: 20.h),
                       _WorkExperienceSection(data: data),
-                      SizedBox(height: 20.h),
                       _QualificationsSection(data: data),
-                      SizedBox(height: 20.h),
-                      if (!CandidateAvailability.isContactHidden(data)) ...[
+                      if (!CandidateAvailability.isContactHidden(data))
                         _ResumeSection(
                           data: data,
                           onDownload: ctrl.downloadResume,
                           ctrl: ctrl,
                         ),
-                        SizedBox(height: 8.h),
-                      ],
                     ],
                   ),
                 );
@@ -149,8 +141,9 @@ class _ProfileHeader extends StatelessWidget {
     final location = _text(data['location']);
     final experienceRaw =
         _text(data['experience_label']) ?? _text(data['experience']);
-    final experienceLabel =
-        experienceRaw == null ? null : Helpers.experienceLabel(experienceRaw);
+    final experienceLabel = experienceRaw == null
+        ? null
+        : Helpers.experienceLabel(experienceRaw);
     final availabilityTag = CandidateAvailability.tag(data);
     final premiumBadge = CandidatePremium.badge(data);
     final mobile = availabilityTag != null
@@ -159,188 +152,103 @@ class _ProfileHeader extends StatelessWidget {
     final jobTitle = _text(data['job_title']);
     final statusRaw =
         _text(data['status']) ?? _text(data['status_label']) ?? '';
-    final statusLabel =
-        statusRaw.isEmpty ? null : Helpers.statusLabel(statusRaw);
-    final appliedAt = _text(data['applied_at_display']) ?? _text(data['application_date']);
+    final statusLabel = statusRaw.isEmpty
+        ? null
+        : Helpers.statusLabel(statusRaw);
+    final appliedAt =
+        _text(data['applied_at_display']) ?? _text(data['application_date']);
 
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'C';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 60.r,
-              height: 60.r,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(16.r),
+    return RecruitmentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              RecruitmentAvatar(
+                photo: photo,
+                initials: Helpers.initialsFromName(name),
+                size: 56,
               ),
-              clipBehavior: Clip.antiAlias,
-              child:
-                  photo != null
-                      ? CachedNetworkImage(
-                        imageUrl: photo,
-                        fit: BoxFit.cover,
-                        errorWidget:
-                            (_, __, ___) => Center(
-                              child: Text(
-                                initial,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 24.sp,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                      )
-                      : Center(
-                        child: Text(
-                          initial,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 24.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: AppTextStyles.heading2),
+                    if (jobTitle != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        jobTitle,
+                        style: AppTextStyles.cardSubtitle.copyWith(
+                          color: AppColors.textSecondaryLight,
                         ),
                       ),
-            ),
-            SizedBox(width: 14.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: AppTextStyles.heading3.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (premiumBadge != null) ...[
-                    SizedBox(height: 4.h),
-                    PremiumChip(label: premiumBadge),
+                    ],
                   ],
-                  if (jobTitle != null) ...[
-                    SizedBox(height: 2.h),
-                    Text(
-                      jobTitle,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textSecondaryLight,
-                      ),
-                    ),
-                  ],
-                  if (appliedAt != null) ...[
-                    SizedBox(height: 4.h),
-                    Text(
-                      TKeys.appliedOn.trParams({'date': appliedAt}),
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textHintLight,
-                      ),
-                    ),
-                  ],
-                  if (availabilityTag != null) ...[
-                    SizedBox(height: 6.h),
-                    StatusChip(
-                      status: 'not_available',
-                      customLabel: availabilityTag,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (statusLabel != null)
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Text(
-                  statusLabel,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        if (location != null) ...[
-          SizedBox(height: 12.h),
-          Row(
-            children: [
-              Icon(
-                Icons.location_on_outlined,
-                size: 14.sp,
-                color: AppColors.textHintLight,
-              ),
-              SizedBox(width: 4.w),
-              Expanded(
-                child: Text(
-                  location,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondaryLight,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
-        ],
-        SizedBox(height: 10.h),
-        Row(
-          children: [
-            if (mobile != null)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => launchUrl(Uri(scheme: 'tel', path: mobile)),
-                child: Container(
-                  width: 36.r,
-                  height: 36.r,
-                  decoration: BoxDecoration(
-                    color: AppColors.activeStatusBg,
-                    shape: BoxShape.circle,
+          if (statusLabel != null ||
+              premiumBadge != null ||
+              availabilityTag != null) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (statusLabel != null)
+                  StatusChip(status: statusRaw, customLabel: statusLabel),
+                if (premiumBadge != null) PremiumChip(label: premiumBadge),
+                if (availabilityTag != null)
+                  StatusChip(
+                    status: 'not_available',
+                    customLabel: availabilityTag,
                   ),
-                  child: Icon(
-                    Icons.phone_outlined,
-                    size: 18.sp,
-                    color: AppColors.activeStatus,
-                  ),
-                ),
-              ),
-            if (mobile != null) SizedBox(width: 10.w),
-            if (experienceLabel != null)
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.borderLight),
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.star_outline_rounded,
-                      size: 13.sp,
-                      color: AppColors.textSecondaryLight,
-                    ),
-                    SizedBox(width: 4.w),
-                    Text(
-                      experienceLabel,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textSecondaryLight,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ],
+            ),
           ],
-        ),
-      ],
+          if (appliedAt != null ||
+              location != null ||
+              experienceLabel != null ||
+              mobile != null) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                if (appliedAt != null)
+                  RecruitmentMeta(
+                    icon: Icons.calendar_today_outlined,
+                    label: TKeys.appliedOn.trParams({'date': appliedAt}),
+                  ),
+                if (location != null)
+                  RecruitmentMeta(
+                    icon: Icons.location_on_outlined,
+                    label: location,
+                  ),
+                if (experienceLabel != null)
+                  RecruitmentMeta(
+                    icon: Icons.star_outline_rounded,
+                    label: experienceLabel,
+                  ),
+                if (mobile != null)
+                  IconButton(
+                    tooltip: TKeys.call.tr,
+                    icon: const Icon(
+                      Icons.phone_outlined,
+                      color: AppColors.success,
+                    ),
+                    onPressed: () =>
+                        launchUrl(Uri(scheme: 'tel', path: mobile)),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -378,7 +286,13 @@ class _ApplicationInfoSection extends StatelessWidget {
       );
     }
     if (bio != null) {
-      rows.add(_InfoTile(icon: Icons.person_outline_rounded, label: TKeys.bio.tr, value: bio));
+      rows.add(
+        _InfoTile(
+          icon: Icons.person_outline_rounded,
+          label: TKeys.bio.tr,
+          value: bio,
+        ),
+      );
     }
     if (applicationMessage != null) {
       rows.add(
@@ -417,14 +331,7 @@ class _ApplicationInfoSection extends StatelessWidget {
       children: [
         _SectionTitle(title: TKeys.applicationDetails.tr),
         SizedBox(height: 10.h),
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(14.w),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(color: AppColors.borderLight),
-          ),
+        RecruitmentCard(
           child: Column(
             children: [
               for (var i = 0; i < rows.length; i++) ...[
@@ -518,6 +425,7 @@ class _SkillsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SizedBox(height: 16),
         _SectionTitle(title: TKeys.expertiseAndSkills.tr),
         SizedBox(height: 10.h),
         Wrap(
@@ -575,6 +483,7 @@ class _WorkExperienceSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SizedBox(height: 16),
         _SectionTitle(title: sectionTitle),
         SizedBox(height: 12.h),
         ...items.asMap().entries.map((entry) {
@@ -618,14 +527,14 @@ class _WorkExpItem extends StatelessWidget {
                   height: 10.r,
                   margin: EdgeInsets.only(top: 4.h),
                   decoration: BoxDecoration(
-                    color:
-                        isCurrent ? AppColors.primary : AppColors.borderLight,
+                    color: isCurrent
+                        ? AppColors.primary
+                        : AppColors.borderLight,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color:
-                          isCurrent
-                              ? AppColors.primary
-                              : AppColors.textHintLight,
+                      color: isCurrent
+                          ? AppColors.primary
+                          : AppColors.textHintLight,
                       width: 2,
                     ),
                   ),
@@ -648,26 +557,12 @@ class _WorkExpItem extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          jobTitle ?? company ?? '',
-                          style: AppTextStyles.labelLarge.copyWith(
-                            color: AppColors.secondary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      if (periodLabel != null)
-                        Text(
-                          periodLabel,
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: AppColors.textHintLight,
-                            fontSize: 10.sp,
-                          ),
-                        ),
-                    ],
+                  Text(
+                    jobTitle ?? company ?? '',
+                    style: AppTextStyles.labelLarge.copyWith(
+                      color: AppColors.secondary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   if (company != null && jobTitle != null) ...[
                     SizedBox(height: 2.h),
@@ -676,6 +571,15 @@ class _WorkExpItem extends StatelessWidget {
                       style: AppTextStyles.labelSmall.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  if (periodLabel != null) ...[
+                    SizedBox(height: 4.h),
+                    Text(
+                      periodLabel,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: AppColors.textSecondaryLight,
                       ),
                     ),
                   ],
@@ -710,17 +614,19 @@ class _QualificationsSection extends StatelessWidget {
     final quals = qualsRaw is Map<String, dynamic>
         ? qualsRaw
         : qualsRaw is Map
-            ? Map<String, dynamic>.from(qualsRaw)
-            : null;
+        ? Map<String, dynamic>.from(qualsRaw)
+        : null;
     final rawItems = (quals?['items'] as List<dynamic>?) ?? const [];
     final items = _uniqueQualItems(rawItems);
     if (items.isEmpty) return const SizedBox.shrink();
 
-    final sectionTitle = _text(quals?['title']) ?? TKeys.requiredQualifications.tr;
+    final sectionTitle =
+        _text(quals?['title']) ?? TKeys.requiredQualifications.tr;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SizedBox(height: 16),
         _SectionTitle(title: sectionTitle),
         SizedBox(height: 10.h),
         ...items.map((item) => _QualItem(item: item)),
@@ -765,16 +671,14 @@ class _QualItem extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 10.h),
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color:
-            isCertification
-                ? AppColors.secondaryLight.withOpacity(0.2)
-                : const Color(0xFFFFF5EE),
+        color: isCertification
+            ? AppColors.secondaryLight.withOpacity(0.2)
+            : const Color(0xFFFFF5EE),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(
-          color:
-              isCertification
-                  ? AppColors.secondary.withOpacity(0.2)
-                  : AppColors.primary.withOpacity(0.15),
+          color: isCertification
+              ? AppColors.secondary.withOpacity(0.2)
+              : AppColors.primary.withOpacity(0.15),
         ),
       ),
       child: Row(
@@ -851,7 +755,8 @@ class _ResumeSection extends StatelessWidget {
     final sizeLabel = resume['file_size_label'] as String? ?? '';
     final updatedLabel = resume['updated_label'] as String?;
 
-    final resumeUrl = _text(resume['file_url']) ??
+    final resumeUrl =
+        _text(resume['file_url']) ??
         _text(resume['url']) ??
         _text(resume['download_url']) ??
         _text(resume['path']);
@@ -873,109 +778,20 @@ class _ResumeSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SizedBox(height: 16),
         _SectionTitle(title: TKeys.resume.tr),
         SizedBox(height: 10.h),
-        Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12.r),
-          child: InkWell(
-            onTap: openResume,
-            borderRadius: BorderRadius.circular(12.r),
-            child: Container(
-              padding: EdgeInsets.all(14.w),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: AppColors.borderLight),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  // PDF icon — tappable with the card
-                  Container(
-                    width: 44.r,
-                    height: 44.r,
-                    decoration: BoxDecoration(
-                      color: AppColors.errorLight,
-                      borderRadius: BorderRadius.circular(10.r),
-                    ),
-                    child: Icon(
-                      Icons.picture_as_pdf_rounded,
-                      color: AppColors.error,
-                      size: 24.sp,
-                    ),
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          fileName,
-                          style: AppTextStyles.labelLarge.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        SizedBox(height: 2.h),
-                        Text(
-                          [
-                            if (sizeLabel.isNotEmpty) sizeLabel,
-                            TKeys.pdfDocument.tr,
-                            if (updatedLabel != null && updatedLabel.isNotEmpty)
-                              updatedLabel,
-                          ].join(' • '),
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: AppColors.textHintLight,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: 8.w),
-                  GestureDetector(
-                    onTap: onDownload,
-                    child: Obx(() {
-                      if (ctrl.isDownloading.value) {
-                        return SizedBox(
-                          width: 36.r,
-                          height: 36.r,
-                          child: Center(
-                            child: SizedBox(
-                              width: 18.r,
-                              height: 18.r,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                      return Container(
-                        width: 36.r,
-                        height: 36.r,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: AppColors.borderLight),
-                          borderRadius: BorderRadius.circular(8.r),
-                        ),
-                        child: Icon(
-                          Icons.download_outlined,
-                          size: 18.sp,
-                          color: AppColors.textSecondaryLight,
-                        ),
-                      );
-                    }),
-                  ),
-                ],
-              ),
-            ),
+        Obx(
+          () => RecruitmentResumeAction(
+            filename: fileName,
+            subtitle: [
+              if (sizeLabel.isNotEmpty) sizeLabel,
+              TKeys.pdfDocument.tr,
+              if (updatedLabel != null && updatedLabel.isNotEmpty) updatedLabel,
+            ].join(' • '),
+            open: openResume,
+            download: onDownload,
+            downloading: ctrl.isDownloading.value,
           ),
         ),
       ],
@@ -1098,8 +914,7 @@ class _MessageComposer extends StatelessWidget {
               style: AppTextStyles.bodyMedium,
               textInputAction: TextInputAction.newline,
               decoration: InputDecoration(
-                hintText:
-                    TKeys.messageToCandidateHint.tr,
+                hintText: TKeys.messageToCandidateHint.tr,
                 hintStyle: AppTextStyles.bodyMedium.copyWith(
                   color: AppColors.textHintLight,
                   fontSize: 13.sp,
@@ -1118,39 +933,18 @@ class _MessageComposer extends StatelessWidget {
           SizedBox(width: 6.w),
           Obx(() {
             final sending = ctrl.isSendingMessage.value;
-            return Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: sending ? null : ctrl.sendMessage,
-                borderRadius: BorderRadius.circular(24.r),
-                child: Container(
-                  width: 44.r,
-                  height: 44.r,
-                  decoration: BoxDecoration(
-                    color:
-                        sending
-                            ? AppColors.primary.withOpacity(0.5)
-                            : AppColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child:
-                      sending
-                          ? SizedBox(
-                            width: 18.r,
-                            height: 18.r,
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                          : Icon(
-                            Icons.send_rounded,
-                            size: 20.sp,
-                            color: Colors.white,
-                          ),
-                ),
+            return IconButton.filled(
+              tooltip: TKeys.sendMessage.tr,
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.primaryDark,
               ),
+              onPressed: sending ? null : ctrl.sendMessage,
+              icon: sending
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: AppLoader(size: 20, color: AppColors.secondary),
+                    )
+                  : const Icon(Icons.send_rounded, size: 22),
             );
           }),
         ],
@@ -1174,12 +968,10 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor =
-        isEmployer ? const Color(0xFFF0F4FF) : AppColors.primary;
-    final borderColor =
-        isEmployer
-            ? AppColors.primary.withOpacity(0.18)
-            : AppColors.primary;
+    final bgColor = isEmployer ? const Color(0xFFF0F4FF) : AppColors.primary;
+    final borderColor = isEmployer
+        ? AppColors.primary.withOpacity(0.18)
+        : AppColors.primary;
     final titleColor = isEmployer ? AppColors.primary : Colors.white70;
     final textColor = isEmployer ? AppColors.textPrimaryLight : Colors.white;
     final timeColor = isEmployer ? AppColors.textHintLight : Colors.white70;
@@ -1217,17 +1009,16 @@ class _MessageBubble extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (time != null && time!.isNotEmpty)
-                  Text(
-                    time!,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: timeColor,
-                      fontSize: 10.sp,
-                    ),
-                  ),
               ],
             ),
-            SizedBox(height: 8.h),
+            if (time != null && time!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                time!,
+                style: AppTextStyles.bodySmall.copyWith(color: timeColor),
+              ),
+            ],
+            const SizedBox(height: 8),
             Text(
               text,
               style: AppTextStyles.bodyMedium.copyWith(
@@ -1251,105 +1042,22 @@ class _BottomActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      // Read the detail observable even when a saved preview has no application.
       if (ctrl.isContactHidden || !ctrl.hasApplicationContext) {
         return const SizedBox.shrink();
       }
 
       final tab = ctrl.candidateTab;
+      final isApplied = tab == 'applied';
+      final canHire =
+          tab == 'shortlisted' || tab == 'under_review' || tab == 'review';
+      if (!isApplied && !canHire) return const SizedBox.shrink();
 
-      // Rejected tab: no action bar
-      if (tab == 'rejected') return const SizedBox.shrink();
-
-      // Determine left button label + callback based on tab
-      String leftLabel;
-      VoidCallback? leftAction;
-      Color leftBg;
-      Color leftFg;
-
-      if (tab == 'applied') {
-        leftLabel = TKeys.shortlist.tr;
-        leftAction = ctrl.shortlist;
-        leftBg = AppColors.primary;
-        leftFg = Colors.white;
-      } else if (tab == 'shortlisted' ||
-          tab == 'under_review' ||
-          tab == 'review') {
-        leftLabel = TKeys.hire.tr;
-        leftAction = ctrl.hire;
-        leftBg = AppColors.primary;
-        leftFg = Colors.white;
-      } else {
-        // hired / default — no action bar
-        return const SizedBox.shrink();
-      }
-
-      final canReject = ctrl.canReject;
-
-      return Container(
-        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: AppColors.borderLight)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 48.h,
-                child: ElevatedButton(
-                  onPressed: leftAction,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: leftBg,
-                    disabledBackgroundColor: AppColors.borderLight,
-                    foregroundColor: leftFg,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    leftLabel,
-                    style: AppTextStyles.labelLarge.copyWith(
-                      color:
-                          leftAction != null ? leftFg : AppColors.textHintLight,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: SizedBox(
-                height: 48.h,
-                child: OutlinedButton(
-                  onPressed: canReject ? ctrl.reject : null,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    side: BorderSide(
-                      color:
-                          canReject ? AppColors.primary : AppColors.borderLight,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    TKeys.reject.tr,
-                    style: AppTextStyles.labelLarge.copyWith(
-                      color:
-                          canReject
-                              ? AppColors.primary
-                              : AppColors.textHintLight,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+      return RecruitmentActions(
+        footer: true,
+        primaryLabel: isApplied ? TKeys.shortlist.tr : TKeys.hire.tr,
+        onPrimary: isApplied ? ctrl.shortlist : ctrl.hire,
+        secondaryLabel: TKeys.reject.tr,
+        onSecondary: ctrl.canReject ? ctrl.reject : null,
       );
     });
   }
@@ -1363,12 +1071,9 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: AppTextStyles.heading4.copyWith(
-        fontWeight: FontWeight.w700,
-        color: AppColors.textPrimaryLight,
-      ),
+    return Semantics(
+      header: true,
+      child: Text(title, style: AppTextStyles.heading3),
     );
   }
 }

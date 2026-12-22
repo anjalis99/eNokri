@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:ohoenokri/employer/localization/hi_IN.dart';
 import 'package:ohoenokri/employer/localization/translation_keys.dart';
 import 'package:ohoenokri/employer/models/common_response_model.dart';
 import 'package:ohoenokri/employer/models/job_model.dart';
@@ -27,7 +28,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     final repository = _JobRepository('active');
-    final controller = Get.put<CreateJobController>(_NewJobController(repository));
+    final controller = Get.put<CreateJobController>(
+      _NewJobController(repository),
+    );
     final main = Get.put<MainController>(_MainController()) as _MainController;
 
     await tester.pumpWidget(
@@ -47,11 +50,15 @@ void main() {
       of: find.byType(TextFormField).first,
       matching: find.byType(TextField),
     );
-    expect(tester.widget<TextField>(titleInput).decoration?.fillColor,
-        appScreenBackground);
-    final formCard = find.byWidgetPredicate((widget) =>
-        widget is DecoratedSliver &&
-        (widget.decoration as BoxDecoration).color == Colors.white);
+    expect(
+      tester.widget<TextField>(titleInput).decoration?.fillColor,
+      appScreenBackground,
+    );
+    final formCard = find.byWidgetPredicate(
+      (widget) =>
+          widget is DecoratedSliver &&
+          (widget.decoration as BoxDecoration).color == Colors.white,
+    );
     expect(formCard, findsWidgets);
 
     final submit = find.widgetWithText(
@@ -77,7 +84,10 @@ void main() {
       find.descendant(of: viewport, matching: find.byType(Scrollable)).first,
     );
     final description = find.byType(TextFormField).at(1);
-    controller.descriptionCtrl.text = List.filled(10, 'Job description').join('\n');
+    controller.descriptionCtrl.text = List.filled(
+      10,
+      'Job description',
+    ).join('\n');
     await tester.pump();
 
     await tester.dragFrom(tester.getCenter(description), const Offset(0, -250));
@@ -97,11 +107,13 @@ void main() {
 
     await controller.submit();
     expect(repository.createCalls, 1);
-    repository.createResponse.complete(const CommonResponseModel(
-      success: true,
-      message: 'Job created',
-      data: JobModel(id: '43', companyId: '7', title: 'Sales associate'),
-    ));
+    repository.createResponse.complete(
+      const CommonResponseModel(
+        success: true,
+        message: 'Job created',
+        data: JobModel(id: '43', companyId: '7', title: 'Sales associate'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(main.openedActiveJobs, isTrue);
     expect(tester.takeException(), isNull);
@@ -113,6 +125,89 @@ void main() {
     (initial: 'draft', selected: 'active', saved: 'draft'),
     (initial: 'active', selected: 'active', saved: 'active'),
   ];
+
+  testWidgets(
+    'Hindi category and status pickers remain reachable at 320 dp and 200% text',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      addTearDown(tester.view.reset);
+      final controller = Get.put<CreateJobController>(
+        _EditController(_JobRepository('inactive'), 'inactive'),
+      );
+      const name = 'कार्यालय प्रशासन और ग्राहक सहायता सेवाएँ';
+      controller.categories.addAll([
+        {'id': 3, 'name': 'कार्यालय'},
+        {'id': 8, 'name': name},
+      ]);
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(390, 844),
+          builder: (_, _) => GetMaterialApp(
+            locale: const Locale('hi', 'IN'),
+            translationsKeys: const {'hi_IN': hiIN},
+            home: const CreateJobScreen(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final category = find.text(hiIN[TKeys.selectCategory]!);
+      await Scrollable.ensureVisible(tester.element(category), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 230);
+      await tester.pumpAndSettle();
+      final picker = find.byType(BottomSheet);
+      final search = find.descendant(
+        of: picker,
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(search, 'सहायता');
+      await tester.pumpAndSettle();
+      final row = find.descendant(of: picker, matching: find.text(name));
+      await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
+      await tester.pumpAndSettle();
+      expect(row.hitTestable(), findsOneWidget);
+      await tester.tap(row);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(controller.catId, 8);
+
+      final status = find.text(
+        JobModel.postingStatusLabel('inactive'),
+        skipOffstage: false,
+      );
+      await Scrollable.ensureVisible(tester.element(status), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(status);
+      await tester.pumpAndSettle();
+      final activate = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text(JobModel.postingStatusLabel('active')),
+      );
+      await tester.ensureVisible(activate);
+      await tester.pumpAndSettle();
+      await tester.tap(activate);
+      await tester.pumpAndSettle();
+      expect(controller.selectedStatus.value, 'active');
+      final update = find.widgetWithText(
+        ElevatedButton,
+        hiIN[TKeys.updateJob]!,
+        skipOffstage: false,
+      );
+      await tester.ensureVisible(update);
+      await tester.pumpAndSettle();
+      expect(update.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final scenario in scenarios) {
     testWidgets(
       'Edit Job requests ${scenario.selected} and checks ${scenario.saved}',
@@ -136,8 +231,10 @@ void main() {
                   TKeys.statusDraft: 'Draft',
                   TKeys.jobInactive: 'Inactive',
                   TKeys.jobActive: 'Active',
-                  TKeys.jobStatusMismatch: 'Server shows @actual instead of @requested.',
-                  TKeys.publishedJobCannotBeDraft: 'Published jobs cannot become drafts.',
+                  TKeys.jobStatusMismatch:
+                      'Server shows @actual instead of @requested.',
+                  TKeys.publishedJobCannotBeDraft:
+                      'Published jobs cannot become drafts.',
                 },
               },
               home: CreateJobScreen(),
@@ -153,7 +250,9 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(picker);
         await tester.pumpAndSettle();
-        final choice = find.text(JobModel.postingStatusLabel(scenario.selected));
+        final choice = find.text(
+          JobModel.postingStatusLabel(scenario.selected),
+        );
         if (scenario.initial == 'active') {
           expect(find.text('Draft'), findsNothing);
           expect(controller.error, 'Published jobs cannot become drafts.');
@@ -164,7 +263,10 @@ void main() {
             of: find.byType(BottomSheet),
             matching: find.text('Draft'),
           );
-          expect(draftOptions, scenario.initial == 'draft' ? findsOneWidget : findsNothing);
+          expect(
+            draftOptions,
+            scenario.initial == 'draft' ? findsOneWidget : findsNothing,
+          );
           await tester.tap(choice);
           await tester.pumpAndSettle();
           expect(choice, findsOneWidget);
@@ -211,7 +313,7 @@ class _NewJobController extends CreateJobController {
 
 class _EditController extends CreateJobController {
   _EditController(JobRepository repository, this.initialStatus)
-      : super(repository: repository);
+    : super(repository: repository);
 
   final String initialStatus;
   String? error;

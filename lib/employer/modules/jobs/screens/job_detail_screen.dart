@@ -8,7 +8,10 @@ import '../../../localization/translation_keys.dart';
 import '../../../models/job_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../theme/app_colors.dart';
+import '../../../theme/app_sizes.dart';
 import '../../../theme/app_text_styles.dart';
+import '../../../widgets/employer_form_layout.dart';
+import '../widgets/job_card_elements.dart';
 import '../../../utils/app_navigator.dart';
 import '../../../utils/candidate_availability.dart';
 import '../../../utils/candidate_bookmark_identity.dart';
@@ -18,6 +21,8 @@ import '../../../utils/scroll_helpers.dart';
 import '../../../widgets/empty_state_widget.dart';
 import '../../../widgets/job_pipeline_count_chips.dart';
 import '../../../widgets/premium_chip_widget.dart';
+import '../../../widgets/recruitment_components.dart';
+import '../../../widgets/common_loader.dart';
 import '../../../widgets/shimmer_loader.dart';
 import '../../../../shared/card_status_row.dart';
 import '../../../widgets/status_chip_widget.dart';
@@ -53,7 +58,15 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: _buildAppBar(),
+      appBar: employerFormAppBar(
+        context,
+        TKeys.jobDetailsTitle.tr,
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => AppNavigator.back(),
+        ),
+      ),
       body: Obx(() {
         if (ctrl.isLoading && ctrl.jobData.value == null) {
           return ListView(
@@ -77,70 +90,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         return RefreshIndicator(
           onRefresh: ctrl.loadJobDetails,
           color: AppColors.primary,
-          child: _buildBody(ctrl.jobData.value!),
+          child: JobContentWidth(child: _buildBody(ctrl.jobData.value!)),
         );
       }),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: AppColors.screenBackground,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.08),
-      surfaceTintColor: Colors.transparent,
-      leading: IconButton(
-        icon: Icon(
-          Icons.arrow_back_ios_new_rounded,
-          size: 20.sp,
-          color: Colors.black87,
-        ),
-        onPressed: () => AppNavigator.back(),
-      ),
-      title: Text(
-        TKeys.jobDetailsTitle.tr,
-        style: AppTextStyles.heading4.copyWith(fontWeight: FontWeight.w700),
-      ),
-      centerTitle: true,
-      actions: [
-        Obx(() {
-          final job = ctrl.jobData.value;
-          final isActive = job?['is_active'] as bool? ?? false;
-          final isClosed = job != null &&
-              JobModel.isPermanentlyClosedFromMap(job);
-          final label = isClosed
-              ? TKeys.jobClosed.tr
-              : (job?['status_dot_label'] as String? ??
-                  job?['job_state_label'] as String? ??
-                  '');
-          if (label.isEmpty) return const SizedBox.shrink();
-          final chipColor = isClosed
-              ? AppColors.error
-              : isActive
-                  ? AppColors.activeStatus
-                  : AppColors.inactiveStatus;
-          return Padding(
-            padding: EdgeInsets.only(right: 14.w),
-            child: Center(
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: chipColor,
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Text(
-                  label,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 10.sp,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }),
-      ],
     );
   }
 
@@ -154,11 +106,18 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       },
       child: SingleChildScrollView(
         physics: EmployerScroll.physics,
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSizes.homeGutter,
+          vertical: 14,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _JobHeaderCard(job: job, onToggle: ctrl.toggleStatus, onDuplicate: ctrl.duplicateJob),
+            _JobHeaderCard(
+              job: job,
+              onToggle: ctrl.toggleStatus,
+              onDuplicate: ctrl.duplicateJob,
+            ),
             SizedBox(height: 12.h),
             _SubmissionsBanner(job: job),
             SizedBox(height: 14.h),
@@ -183,7 +142,11 @@ class _JobHeaderCard extends StatelessWidget {
   final Map<String, dynamic> job;
   final VoidCallback onToggle;
   final VoidCallback onDuplicate;
-  const _JobHeaderCard({required this.job, required this.onToggle, required this.onDuplicate});
+  const _JobHeaderCard({
+    required this.job,
+    required this.onToggle,
+    required this.onDuplicate,
+  });
 
   static String _buildSalaryLabel(Map<String, dynamic> job) {
     final min = job['minimum_salary'] ?? job['salary_min'];
@@ -216,8 +179,8 @@ class _JobHeaderCard extends StatelessWidget {
     final categoryParent = job['category_name_parent'] as String?;
     final categoryLabel =
         ((categoryTag ?? categoryParent ?? '') as String).isNotEmpty
-            ? (categoryTag ?? categoryParent)!.toUpperCase()
-            : null;
+        ? (categoryTag ?? categoryParent)!.toUpperCase()
+        : null;
     final location =
         job['location_display'] as String? ??
         job['job_location'] as String? ??
@@ -244,85 +207,56 @@ class _JobHeaderCard extends StatelessWidget {
         _buildSalaryLabel(job);
     final appliedText = JobModel.appliedDisplayFromMap(job);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: AppColors.cardShadow,
-      ),
-      padding: EdgeInsets.all(14.w),
+    final supplementalStatus =
+        job['status_dot_label'] as String? ??
+        job['job_state_label'] as String? ??
+        '';
+
+    return JobCardSurface(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (categoryLabel != null)
-                Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: AppColors.borderLight),
+          CardStatusRow(
+            sizeStatusToContent: true,
+            content: categoryLabel == null
+                ? const SizedBox.shrink()
+                : Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: JobCardTag(label: categoryLabel),
                   ),
-                  child: Text(
-                    categoryLabel,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textSecondaryLight,
-                      fontSize: 10.sp,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ),
-              const Spacer(),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: statusColor,
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Text(
-                  statusText,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 10.sp,
-                  ),
-                ),
-              ),
-            ],
+            status: JobCardTag(label: statusText, accent: statusColor),
           ),
-          SizedBox(height: 10.h),
+          if (!isClosed &&
+              supplementalStatus.trim().isNotEmpty &&
+              supplementalStatus.trim().toLowerCase() !=
+                  statusText.trim().toLowerCase()) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: JobCardTag(label: supplementalStatus, accent: statusColor),
+            ),
+          ],
+          const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _CompanyLogo(logo: companyLogo, name: employerName),
-              SizedBox(width: 10.w),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     JobTitleWithPipelineCounts.fromMap(
                       job,
-                      title: Text(
-                        jobTitle,
-                        style: AppTextStyles.labelLarge.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      title: Text(jobTitle, style: AppTextStyles.cardTitle),
                     ),
                     if (employerName.isNotEmpty) ...[
-                      SizedBox(height: 2.h),
+                      const SizedBox(height: 4),
                       Text(
                         employerName,
-                        style: AppTextStyles.labelSmall.copyWith(
+                        style: AppTextStyles.cardSubtitle.copyWith(
                           color: AppColors.textSecondaryLight,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ],
@@ -330,156 +264,79 @@ class _JobHeaderCard extends StatelessWidget {
               ),
             ],
           ),
-          if (postedAt.isNotEmpty) ...[
-            SizedBox(height: 8.h),
-            _InfoRow(
-              icon: Icons.calendar_today_outlined,
-              label: postedAt,
-              iconSize: 12.sp,
-            ),
-          ],
-          if (location.isNotEmpty) ...[
-            SizedBox(height: 4.h),
-            _InfoRow(
-              icon: Icons.location_on_outlined,
-              label: location,
-              iconSize: 13.sp,
-            ),
-          ],
-          if (jobTypeLabel.isNotEmpty) ...[
-            SizedBox(height: 4.h),
-            _InfoRow(
-              icon: Icons.work_outline_rounded,
-              label: jobTypeLabel,
-              iconSize: 13.sp,
-            ),
-          ],
-          if (experienceLabel.isNotEmpty) ...[
-            SizedBox(height: 4.h),
-            _InfoRow(
-              icon: Icons.timeline_rounded,
-              label: experienceLabel,
-              iconSize: 13.sp,
-            ),
-          ],
-          if (salaryLabel.isNotEmpty) ...[
-            SizedBox(height: 4.h),
-            _InfoRow(
-              icon: Icons.currency_rupee_rounded,
-              label: salaryLabel,
-              iconSize: 13.sp,
-            ),
-          ],
-          SizedBox(height: 12.h),
-          Row(
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 14,
+            runSpacing: 8,
+            children: [
+              if (postedAt.isNotEmpty)
+                JobCardMeta(
+                  icon: Icons.calendar_today_outlined,
+                  label: postedAt,
+                ),
+              if (location.isNotEmpty)
+                JobCardMeta(icon: Icons.location_on_outlined, label: location),
+              if (jobTypeLabel.isNotEmpty)
+                JobCardMeta(
+                  icon: Icons.work_outline_rounded,
+                  label: jobTypeLabel,
+                ),
+              if (experienceLabel.isNotEmpty)
+                JobCardMeta(
+                  icon: Icons.timeline_rounded,
+                  label: experienceLabel,
+                ),
+              if (salaryLabel.isNotEmpty)
+                JobCardMeta(
+                  icon: Icons.currency_rupee_rounded,
+                  label: salaryLabel,
+                ),
+            ],
+          ),
+          const Divider(height: 24, color: AppColors.borderLight),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (canEdit)
-                _DetailActionBox(
+                JobCardAction(
                   icon: Icons.edit_outlined,
-                  color: AppColors.primary,
-                  onTap: () => Get.toNamed(
-                    AppRoutes.editJob,
-                    arguments: job,
-                  ),
+                  label: TKeys.editJob.tr,
+                  accent: AppColors.primaryDark,
+                  onPressed: () =>
+                      Get.toNamed(AppRoutes.editJob, arguments: job),
                 ),
-              if (canEdit) SizedBox(width: 8.w),
-              _DetailActionBox(
+              JobCardAction(
                 icon: Icons.copy_outlined,
-                color: AppColors.secondary,
-                bg: AppColors.secondaryLight,
-                onTap: onDuplicate,
+                label: TKeys.duplicateJob.tr,
+                onPressed: onDuplicate,
               ),
-              if (canToggle) ...[
-                SizedBox(width: 8.w),
+              if (canToggle)
                 if (JobModel.isDraftFromMap(job))
                   TextButton(
                     onPressed: onToggle,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.secondary,
+                      textStyle: AppTextStyles.buttonSmall,
+                      minimumSize: const Size(0, AppSizes.touchTarget),
+                    ),
                     child: Text(TKeys.activateJob.tr),
                   )
                 else
-                  _StatusToggle(isActive: isActive, onToggle: onToggle),
-              ],
-              const Spacer(),
-              Icon(
-                Icons.people_outline_rounded,
-                size: 16.sp,
-                color: AppColors.textSecondaryLight,
-              ),
-              SizedBox(width: 4.w),
-              Text(
-                appliedText,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
+                  JobStatusControl(
+                    isActive: isActive,
+                    label: TKeys.jobToggleHint.tr,
+                    onToggle: onToggle,
+                  ),
+              JobCardMeta(
+                icon: Icons.people_outline_rounded,
+                label: appliedText,
               ),
             ],
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DetailActionBox extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final Color? bg;
-  final VoidCallback onTap;
-
-  const _DetailActionBox({
-    required this.icon,
-    required this.color,
-    required this.onTap,
-    this.bg,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: 34.w,
-        height: 34.w,
-        decoration: BoxDecoration(
-          color: bg ?? Colors.white,
-          borderRadius: BorderRadius.circular(8.r),
-          border: Border.all(color: AppColors.borderLight),
-        ),
-        child: Icon(icon, size: 16.sp, color: color),
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final double iconSize;
-
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.iconSize,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: iconSize, color: AppColors.textHintLight),
-        SizedBox(width: 4.w),
-        Expanded(
-          child: Text(
-            label,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textHintLight,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -528,37 +385,7 @@ class _CompanyLogo extends StatelessWidget {
   }
 }
 
-class _StatusToggle extends StatelessWidget {
-  final bool isActive;
-  final VoidCallback onToggle;
-  const _StatusToggle({required this.isActive, required this.onToggle});
 
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onToggle,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 42.w,
-        height: 24.h,
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.activeStatus : AppColors.inactiveStatus,
-          borderRadius: BorderRadius.circular(12.r),
-        ),
-        padding: EdgeInsets.all(2.w),
-        alignment: isActive ? Alignment.centerRight : Alignment.centerLeft,
-        child: Container(
-          width: 20.w,
-          height: 20.w,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 // ─────────────────────────── Submissions Banner ───────────────────────────────
 
@@ -571,31 +398,18 @@ class _SubmissionsBanner extends StatelessWidget {
     final label =
         job['candidates_applied_label'] as String? ??
         TKeys.appliedCount.trParams({
-          'count': '${job['total_candidates'] ?? JobModel.applicationsCountFromMap(job)}',
+          'count':
+              '${job['total_candidates'] ?? JobModel.applicationsCountFromMap(job)}',
         });
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(vertical: 16.h),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(12.r),
-      ),
+    return JobCardSurface(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            TKeys.totalSubmissions.tr.toUpperCase(),
-            style: AppTextStyles.labelSmall.copyWith(
-              color: Colors.white.withValues(alpha: 0.9),
-              letterSpacing: 1.2,
-            ),
-          ),
-          SizedBox(height: 4.h),
+          Text(TKeys.totalSubmissions.tr, style: AppTextStyles.bodySmall),
+          const SizedBox(height: 4),
           Text(
             label,
-            style: AppTextStyles.heading3.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-            ),
+            style: AppTextStyles.heading3.copyWith(color: AppColors.secondary),
           ),
         ],
       ),
@@ -767,77 +581,64 @@ class _CandidatesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        boxShadow: AppColors.cardShadow,
-      ),
+    return RecruitmentCard(
+      padding: EdgeInsets.zero,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 0),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
+                Semantics(
+                  header: true,
                   child: Text(
                     TKeys.candidatesAppliedSection.tr,
-                    style: AppTextStyles.heading4.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppTextStyles.heading3,
                   ),
                 ),
                 _PremiumFirstToggle(ctrl: ctrl),
               ],
             ),
           ),
-          SizedBox(height: 12.h),
           _CandidateTabBar(ctrl: ctrl),
-          SizedBox(height: 4.h),
           Obx(() {
             if (ctrl.isLoading && ctrl.candidates.isEmpty) {
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: 12.h),
+              return const Padding(
+                padding: EdgeInsets.all(12),
                 child: ShimmerLoader(height: 96, borderRadius: 12),
               );
             }
             if (ctrl.candidates.isEmpty && !ctrl.isLoadingMore.value) {
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: 32.h),
-                child: EmptyStateWidget(
-                  icon: Icons.person_search_outlined,
-                  message: TKeys.noCandidatesYet.tr,
-                ),
+              return EmptyStateWidget(
+                icon: Icons.person_search_outlined,
+                message: TKeys.noCandidatesYet.tr,
               );
             }
             return Column(
               children: [
                 ...ctrl.visibleCandidates.map(
-                  (c) => _CandidateCard(candidate: c, ctrl: ctrl),
+                  (candidate) =>
+                      _CandidateCard(candidate: candidate, ctrl: ctrl),
                 ),
                 if (ctrl.isLoadingMore.value)
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16.h),
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primary,
-                      ),
-                    ),
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: AppLoader(),
                   ),
               ],
             );
           }),
-          SizedBox(height: 6.h),
+          const SizedBox(height: 6),
         ],
       ),
     );
   }
 }
 
-// Fix: Obx is now directly inside _CandidateTabBar — the callback accesses
-// Rx variables (ctrl.candidateTabs, ctrl.selectedTab.value) directly,
-// resolving the "improper use of GetX" warning.
 class _CandidateTabBar extends StatelessWidget {
   final JobDetailsController ctrl;
   const _CandidateTabBar({required this.ctrl});
@@ -847,51 +648,21 @@ class _CandidateTabBar extends StatelessWidget {
     return Obx(() {
       if (ctrl.candidateTabs.isEmpty) return const SizedBox.shrink();
       final selectedTab = ctrl.selectedTab.value;
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: 14.w),
-        child: Row(
-          children: ctrl.candidateTabs.map((tab) {
-              final key = tab['key'] as String? ?? '';
-              final label = tab['label'] as String? ?? '';
-              final count = tab['count'] as int? ?? 0;
-              final isSelected = selectedTab == key;
-              return Padding(
-                padding: EdgeInsets.only(right: 8.w),
-                child: GestureDetector(
-                  onTap: () => ctrl.switchTab(key),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 14.w,
-                      vertical: 7.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color:
-                          isSelected ? AppColors.primary : Colors.transparent,
-                      border: Border.all(
-                        color:
-                            isSelected
-                                ? AppColors.primary
-                                : AppColors.borderLight,
-                      ),
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                    child: Text(
-                        count > 0 ? '$label ($count)' : label,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color:
-                            isSelected
-                                ? Colors.white
-                                : AppColors.textSecondaryLight,
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final tab in ctrl.candidateTabs)
+              RecruitmentStagePill(
+                label: (tab['count'] as int? ?? 0) > 0
+                    ? '${tab['label'] ?? ''} (${tab['count']})'
+                    : '${tab['label'] ?? ''}',
+                selected: selectedTab == tab['key'],
+                onTap: () => ctrl.switchTab(tab['key'] as String? ?? ''),
+              ),
+          ],
         ),
       );
     });
@@ -909,34 +680,16 @@ class _PremiumFirstToggle extends StatelessWidget {
       if (!ctrl.candidates.any(CandidatePremium.isPremium)) {
         return const SizedBox.shrink();
       }
-      return GestureDetector(
-        onTap: ctrl.togglePremiumFirst,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
-          decoration: BoxDecoration(
-            color: active ? AppColors.premiumGold : AppColors.premiumGoldBg,
-            borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(color: AppColors.premiumGold.withAlpha(110)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.workspace_premium,
-                size: 14.sp,
-                color: active ? Colors.white : AppColors.premiumGold,
-              ),
-              SizedBox(width: 4.w),
-              Text(
-                TKeys.premiumFirst.tr,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: active ? Colors.white : AppColors.premiumGold,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
+      return FilterChip(
+        selected: active,
+        onSelected: (_) => ctrl.togglePremiumFirst(),
+        selectedColor: AppColors.premiumGoldBg,
+        avatar: const Icon(
+          Icons.workspace_premium,
+          color: AppColors.premiumGold,
+          size: 18,
         ),
+        label: Text(TKeys.premiumFirst.tr, style: AppTextStyles.labelMedium),
       );
     });
   }
@@ -954,7 +707,7 @@ class _CandidateCard extends StatelessWidget {
     final name =
         candidate['full_name'] as String? ??
         candidate['name'] as String? ??
-        'Unknown';
+        TKeys.unknown.tr;
     final photo = candidate['profile_photo'] as String?;
     final qualification =
         candidate['qualification'] as String? ??
@@ -985,250 +738,171 @@ class _CandidateCard extends StatelessWidget {
             .toList() ??
         [];
     final allTags = [...categories, ...skillTags];
-    final resume =
-        contactHidden ? null : candidate['resume'] as Map<String, dynamic>?;
+    final resume = contactHidden
+        ? null
+        : candidate['resume'] as Map<String, dynamic>?;
     final displayDate = _fmtDate(appliedAt);
 
-    final appId =
-        (candidate['application_id'] ?? candidate['id'] ?? '').toString();
+    final appId = (candidate['application_id'] ?? candidate['id'] ?? '')
+        .toString();
     final userId = candidateBookmarkUserId(candidate);
-    final tab = (candidate['candidate_tab']?.toString().trim().isNotEmpty == true)
+    final tab =
+        (candidate['candidate_tab']?.toString().trim().isNotEmpty == true)
         ? candidate['candidate_tab'].toString()
         : ctrl.selectedTab.value;
     final statusKey = Helpers.resolveCandidateStatus(candidate, tab: tab);
     final candidateReason = candidateRejectionReasonFromJson(candidate);
-    final rejectionReason = candidateReason ??
-        (statusKey == 'rejected' ? ctrl.candidateRejectionReason(candidate) : null);
+    final rejectionReason =
+        candidateReason ??
+        (statusKey == 'rejected'
+            ? ctrl.candidateRejectionReason(candidate)
+            : null);
     // Always show Shortlist / Hired / Rejected on every My Jobs candidate tab.
-    final showStatusBadge = statusKey == 'shortlisted' ||
+    final showStatusBadge =
+        statusKey == 'shortlisted' ||
         statusKey == 'hired' ||
         statusKey == 'rejected';
     final statusLabel = (candidate['status_label']?.toString() ?? '').trim();
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => Get.toNamed(
-        AppRoutes.applicationDetail,
-        arguments: {
-          'jobId': ctrl.jobId,
-          'applicationId': appId,
-          'userId': userId,
-          'preview': candidate,
-          'fromSaved': false,
-        },
-      )?.then((_) => ctrl.loadJobDetails(isTabSwitch: true)),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(12.w, 6.h, 12.w, 6.h),
-        child: Container(
-          padding: EdgeInsets.all(14.w),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: showStatusBadge
-                  ? Helpers.statusColor(statusKey).withValues(alpha: 0.22)
-                  : AppColors.borderLight,
-            ),
-            boxShadow: AppColors.cardShadowSoft,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      child: RecruitmentCard(
+        onTap: () => Get.toNamed(
+          AppRoutes.applicationDetail,
+          arguments: {
+            'jobId': ctrl.jobId,
+            'applicationId': appId,
+            'userId': userId,
+            'preview': candidate,
+            'fromSaved': false,
+          },
+        )?.then((_) => ctrl.loadJobDetails(isTabSwitch: true)),
+        borderColor: showStatusBadge
+            ? Helpers.statusColor(statusKey).withValues(alpha: 0.24)
+            : AppColors.borderLight,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CardStatusRow(
+              sizeStatusToContent: true,
+              content: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 24.r,
-                    backgroundColor: const Color(0xFF1A2340),
-                    backgroundImage:
-                        (photo != null && photo.isNotEmpty)
-                            ? NetworkImage(photo)
-                            : null,
-                    child: (photo == null || photo.isEmpty)
-                        ? Icon(
-                            Icons.person_outline_rounded,
-                            size: 24.r,
-                            color: Colors.white,
-                          )
-                        : null,
+                  RecruitmentAvatar(
+                    photo: photo,
+                    initials: Helpers.initialsFromName(name),
                   ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CardStatusRow(
-                          content: Text(
-                            name,
-                            style: AppTextStyles.labelLarge.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimaryLight,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          status: showStatusBadge
-                              ? StatusChip(
-                                  status: statusKey,
-                                  customLabel: statusLabel.isNotEmpty
-                                      ? statusLabel
-                                      : null,
-                                )
-                              : null,
-                        ),
-                        if (premiumBadge != null ||
-                            availabilityTag != null) ...[
-                          SizedBox(height: 6.h),
-                          Wrap(
-                            spacing: 6.w,
-                            runSpacing: 4.h,
-                            children: [
-                              if (premiumBadge != null)
-                                PremiumChip(label: premiumBadge),
-                              if (availabilityTag != null)
-                                StatusChip(
-                                  status: 'not_available',
-                                  customLabel: availabilityTag,
-                                ),
-                            ],
-                          ),
-                        ],
-                        if (qualification != null &&
-                            qualification.isNotEmpty) ...[
-                          SizedBox(height: 6.h),
-                          Text(
-                            qualification,
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textSecondaryLight,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                        if (experienceLabel.isNotEmpty) ...[
-                          SizedBox(height: 2.h),
-                          Text(
-                            experienceLabel,
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textSecondaryLight,
-                            ),
-                          ),
-                        ],
-                        if (rejectionReason != null) ...[
-                          SizedBox(height: 8.h),
-                          Text(
-                            (candidateReason == null
-                                ? TKeys.rejectionReason
-                                : TKeys.candidateRejectionReason).tr,
-                            style: AppTextStyles.labelSmall.copyWith(
-                              color: AppColors.error,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          SizedBox(height: 2.h),
-                          Text(rejectionReason, style: AppTextStyles.bodySmall),
-                        ],
-                        // Date + Call below name/status
-                        if (displayDate.isNotEmpty ||
-                            (phone != null && phone.isNotEmpty)) ...[
-                          SizedBox(height: 10.h),
-                          Row(
-                            children: [
-                              if (displayDate.isNotEmpty) ...[
-                                Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 13.sp,
-                                  color: AppColors.textHintLight,
-                                ),
-                                SizedBox(width: 5.w),
-                                Text(
-                                  displayDate,
-                                  style: AppTextStyles.labelSmall.copyWith(
-                                    color: AppColors.textHintLight,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                              const Spacer(),
-                              if (phone != null && phone.isNotEmpty)
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => launchUrl(
-                                    Uri(scheme: 'tel', path: phone),
-                                  ),
-                                  child: Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 10.w,
-                                      vertical: 6.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.activeStatus,
-                                      borderRadius: BorderRadius.circular(20.r),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.phone_rounded,
-                                          size: 14.sp,
-                                          color: Colors.white,
-                                        ),
-                                        SizedBox(width: 4.w),
-                                        Text(
-                                          TKeys.call.tr,
-                                          style: AppTextStyles.labelSmall
-                                              .copyWith(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 11.sp,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(name, style: AppTextStyles.cardTitle)),
                 ],
               ),
-              if (allTags.isNotEmpty) ...[
-                SizedBox(height: 10.h),
-                Wrap(
-                  spacing: 6.w,
-                  runSpacing: 6.h,
-                  children:
-                      allTags.map((t) => _MiniTagChip(label: t)).toList(),
-                ),
-              ],
-              if (resume != null) ...[
-                SizedBox(height: 8.h),
-                _ResumeCard(resume: resume),
-              ],
-              if (!contactHidden &&
-                  (tab == 'applied' ||
-                      tab == 'shortlisted' ||
-                      tab == 'under_review' ||
-                      tab == 'review')) ...[
-                SizedBox(height: 12.h),
-                if (tab == 'applied')
-                  _CardButtonRow(
-                    leftLabel: TKeys.shortlist.tr,
-                    onLeft: () => ctrl.shortlistCandidate(candidate),
-                    onRight: () => ctrl.rejectCandidate(candidate),
-                  )
-                else
-                  _CardButtonRow(
-                    leftLabel: TKeys.hire.tr,
-                    onLeft: () => ctrl.hireCandidate(candidate),
-                    onRight: () => ctrl.rejectCandidate(candidate),
-                  ),
-              ],
+              status: showStatusBadge
+                  ? StatusChip(
+                      status: statusKey,
+                      customLabel: statusLabel.isNotEmpty ? statusLabel : null,
+                    )
+                  : null,
+            ),
+            if (premiumBadge != null || availabilityTag != null) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (premiumBadge != null) PremiumChip(label: premiumBadge),
+                  if (availabilityTag != null)
+                    StatusChip(
+                      status: 'not_available',
+                      customLabel: availabilityTag,
+                    ),
+                ],
+              ),
             ],
-          ),
+            if ((qualification ?? '').isNotEmpty ||
+                experienceLabel.isNotEmpty ||
+                displayDate.isNotEmpty ||
+                (phone ?? '').isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 12,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (qualification != null && qualification.isNotEmpty)
+                    RecruitmentMeta(
+                      icon: Icons.school_outlined,
+                      label: qualification,
+                    ),
+                  if (experienceLabel.isNotEmpty)
+                    RecruitmentMeta(
+                      icon: Icons.work_outline_rounded,
+                      label: experienceLabel,
+                    ),
+                  if (displayDate.isNotEmpty)
+                    RecruitmentMeta(
+                      icon: Icons.calendar_today_outlined,
+                      label: displayDate,
+                    ),
+                  if (phone != null && phone.isNotEmpty)
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, AppSizes.touchTarget),
+                        foregroundColor: AppColors.success,
+                      ),
+                      onPressed: () =>
+                          launchUrl(Uri(scheme: 'tel', path: phone)),
+                      icon: const Icon(Icons.phone_outlined, size: 18),
+                      label: Text(TKeys.call.tr),
+                    ),
+                ],
+              ),
+            ],
+            if (rejectionReason != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                (candidateReason == null
+                        ? TKeys.rejectionReason
+                        : TKeys.candidateRejectionReason)
+                    .tr,
+                style: AppTextStyles.labelMedium.copyWith(
+                  color: AppColors.error,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(rejectionReason, style: AppTextStyles.bodySmall),
+            ],
+            if (allTags.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: allTags
+                    .map((tag) => _MiniTagChip(label: tag))
+                    .toList(),
+              ),
+            ],
+            if (resume != null) ...[
+              const SizedBox(height: 12),
+              RecruitmentResumePreview(resume: resume),
+            ],
+            if (!contactHidden &&
+                (tab == 'applied' ||
+                    tab == 'shortlisted' ||
+                    tab == 'under_review' ||
+                    tab == 'review')) ...[
+              const SizedBox(height: 12),
+              RecruitmentActions(
+                primaryLabel: tab == 'applied'
+                    ? TKeys.shortlist.tr
+                    : TKeys.hire.tr,
+                onPrimary: tab == 'applied'
+                    ? () => ctrl.shortlistCandidate(candidate)
+                    : () => ctrl.hireCandidate(candidate),
+                secondaryLabel: TKeys.reject.tr,
+                onSecondary: () => ctrl.rejectCandidate(candidate),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -1242,73 +916,6 @@ class _CandidateCard extends StatelessWidget {
     } catch (_) {
       return raw;
     }
-  }
-}
-
-class _CardButtonRow extends StatelessWidget {
-  final String leftLabel;
-  final VoidCallback onLeft;
-  final VoidCallback onRight;
-  const _CardButtonRow({
-    required this.leftLabel,
-    required this.onLeft,
-    required this.onRight,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: SizedBox(
-            height: 36.h,
-            child: ElevatedButton(
-              onPressed: onLeft,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                padding: EdgeInsets.zero,
-              ),
-              child: Text(
-                leftLabel,
-                style: AppTextStyles.labelMedium.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        ),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: SizedBox(
-            height: 36.h,
-            child: OutlinedButton(
-              onPressed: onRight,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                padding: EdgeInsets.zero,
-              ),
-              child: Text(
-                TKeys.reject.tr,
-                style: AppTextStyles.labelMedium.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
   }
 }
 
@@ -1335,109 +942,6 @@ class _MiniTagChip extends StatelessWidget {
   }
 }
 
-class _ResumeCard extends StatelessWidget {
-  final Map<String, dynamic> resume;
-  const _ResumeCard({required this.resume});
-
-  @override
-  Widget build(BuildContext context) {
-    final fileName =
-        resume['name'] as String? ??
-        resume['file_name'] as String? ??
-        'Resume.pdf';
-    final sizeLabel =
-        resume['size_label'] as String? ?? resume['size'] as String? ?? '';
-    final updatedAt = _fmtResDate(
-      resume['updated_at'] as String? ?? resume['created_at'] as String?,
-    );
-    final subtitle = [
-      if (sizeLabel.isNotEmpty) sizeLabel,
-      if (updatedAt.isNotEmpty)
-        TKeys.updatedPrefix.trParams({'date': updatedAt}),
-    ].join(' • ');
-
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0F4FF),
-        borderRadius: BorderRadius.circular(8.r),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36.r,
-            height: 36.r,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1A56DB),
-              borderRadius: BorderRadius.circular(6.r),
-            ),
-            child: Center(
-              child: Text(
-                'PDF',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 9.sp,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(width: 8.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  fileName,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimaryLight,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (subtitle.isNotEmpty)
-                  Text(
-                    subtitle,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textHintLight,
-                      fontSize: 10.sp,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _fmtResDate(String? raw) {
-    if (raw == null) return '';
-    try {
-      final dt = DateTime.parse(raw);
-      const months = [
-        'JAN',
-        'FEB',
-        'MAR',
-        'APR',
-        'MAY',
-        'JUN',
-        'JUL',
-        'AUG',
-        'SEP',
-        'OCT',
-        'NOV',
-        'DEC',
-      ];
-      return '${months[dt.month - 1]} ${dt.day}';
-    } catch (_) {
-      return '';
-    }
-  }
-}
-
 // ─────────────────────────── Section Card ────────────────────────────────────
 
 class _SectionCard extends StatelessWidget {
@@ -1447,22 +951,15 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        boxShadow: AppColors.cardShadow,
-      ),
-      padding: EdgeInsets.all(14.w),
+    return JobCardSurface(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            style: AppTextStyles.heading4.copyWith(fontWeight: FontWeight.w700),
+          Semantics(
+            header: true,
+            child: Text(title, style: AppTextStyles.heading3),
           ),
-          SizedBox(height: 10.h),
+          const SizedBox(height: 10),
           child,
         ],
       ),

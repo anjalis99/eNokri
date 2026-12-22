@@ -9,14 +9,17 @@ class ClearNotificationsAction extends StatefulWidget {
     required this.clearing,
     required this.sessionKey,
     required this.onClear,
+    this.confirmationBuilder,
   });
 
   final RxBool clearing;
   final String? Function() sessionKey;
   final Future<bool> Function() onClear;
+  final WidgetBuilder? confirmationBuilder;
 
   @override
-  State<ClearNotificationsAction> createState() => _ClearNotificationsActionState();
+  State<ClearNotificationsAction> createState() =>
+      _ClearNotificationsActionState();
 }
 
 class _ClearNotificationsActionState extends State<ClearNotificationsAction> {
@@ -29,27 +32,32 @@ class _ClearNotificationsActionState extends State<ClearNotificationsAction> {
     try {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text('notifications_clear_title'.tr),
-          content: Text('notifications_clear_description'.tr),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text('cancel'.tr),
+        builder:
+            widget.confirmationBuilder ??
+            (context) => AlertDialog(
+              title: Text('notifications_clear_title'.tr),
+              content: Text('notifications_clear_description'.tr),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text('cancel'.tr),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text('notifications_clear_action'.tr),
+                ),
+              ],
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text('notifications_clear_action'.tr),
-            ),
-          ],
-        ),
       );
-      if (!mounted || confirmed != true || session != widget.sessionKey()) return;
+      if (!mounted || confirmed != true || session != widget.sessionKey()) {
+        return;
+      }
       final cleared = await widget.onClear();
       if (cleared) _message(session, 'notifications_clear_success');
     } on NotificationClearFailure catch (failure) {
       _message(session, switch (failure) {
-        NotificationClearFailure.confirmation => 'notifications_clear_confirmation_error',
+        NotificationClearFailure.confirmation =>
+          'notifications_clear_confirmation_error',
         NotificationClearFailure.forbidden => 'notifications_clear_forbidden',
       });
     } catch (_) {

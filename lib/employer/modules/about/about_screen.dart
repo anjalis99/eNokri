@@ -9,9 +9,11 @@ import '../../models/employer_about_model.dart';
 import '../../repositories/employer_features_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
-import '../../utils/app_navigator.dart';
 import '../../utils/scroll_helpers.dart';
+import '../../widgets/app_back_button.dart';
 import '../../widgets/app_logo_widget.dart';
+import '../../widgets/employer_form_layout.dart';
+import '../../widgets/employer_page_content.dart';
 import '../dashboard/dashboard_controller.dart';
 
 class AboutScreen extends StatefulWidget {
@@ -65,25 +67,22 @@ class _AboutScreenState extends State<AboutScreen> {
       }
 
       final about = _about;
-      final title =
-          (about?.title.isNotEmpty == true)
-              ? about!.title
-              : TKeys.aboutHeaderTitle.tr;
-      final subtitle =
-          (about?.subtitle.isNotEmpty == true)
-              ? about!.subtitle
-              : TKeys.aboutTagline.tr;
-      final description =
-          (about?.description.isNotEmpty == true)
-              ? about!.description
-              : TKeys.aboutUsBody.tr;
+      final title = (about?.title.isNotEmpty == true)
+          ? about!.title
+          : TKeys.aboutHeaderTitle.tr;
+      final subtitle = (about?.subtitle.isNotEmpty == true)
+          ? about!.subtitle
+          : TKeys.aboutTagline.tr;
+      final description = (about?.description.isNotEmpty == true)
+          ? about!.description
+          : TKeys.aboutUsBody.tr;
       final features = about?.features ?? const <EmployerFeatureItem>[];
 
       return ScrollConfiguration(
         behavior: const EmployerScrollBehavior(),
         child: SingleChildScrollView(
           physics: EmployerScroll.physics,
-          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -133,33 +132,18 @@ class _AboutScreenState extends State<AboutScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          TKeys.aboutUs.tr,
-          softWrap: true,
-          style: AppTextStyles.heading4.copyWith(
-            color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
-          ),
-        ),
-        centerTitle: true,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 18.sp,
-            color:
-                isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
-          ),
-          onPressed: () => AppNavigator.back(),
-        ),
+      appBar: employerFormAppBar(
+        context,
+        TKeys.aboutUs.tr,
+        const AppBackButton(),
       ),
-      body:
-          Get.isRegistered<DashboardController>()
-              ? Obx(bodyBuilder)
-              : Get.isRegistered<LanguageController>()
-              ? Obx(bodyBuilder)
-              : bodyBuilder(),
+      body: EmployerPageContent(
+        child: Get.isRegistered<DashboardController>()
+            ? Obx(bodyBuilder)
+            : Get.isRegistered<LanguageController>()
+            ? Obx(bodyBuilder)
+            : bodyBuilder(),
+      ),
     );
   }
 }
@@ -176,14 +160,8 @@ class _HeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(24.r),
-        boxShadow: AppColors.cardShadowSoft,
-      ),
+    return EmployerPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -196,10 +174,9 @@ class _HeaderCard extends StatelessWidget {
             style: AppTextStyles.heading3.copyWith(
               fontWeight: FontWeight.w700,
               height: 1.35,
-              color:
-                  isDark
-                      ? AppColors.textPrimaryDark
-                      : AppColors.textPrimaryLight,
+              color: isDark
+                  ? AppColors.textPrimaryDark
+                  : AppColors.textPrimaryLight,
             ),
           ),
           SizedBox(height: 8.h),
@@ -234,39 +211,38 @@ class _FeatureCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items =
-        features.isNotEmpty
-            ? features
-                .map(
-                  (f) => _Feature(
-                    icon: f.materialIcon,
-                    imageUrl: f.hasImage ? f.image : null,
-                    color: f.color,
-                    title: f.title,
-                    desc: f.description,
-                  ),
-                )
-                .toList()
-            : <_Feature>[
-              _Feature(
-                icon: Icons.verified_outlined,
-                color: AppColors.primary,
-                title: TKeys.featureVerifiedTitle.tr,
-                desc: TKeys.featureVerifiedDesc.tr,
-              ),
-              _Feature(
-                icon: Icons.people_alt_outlined,
-                color: AppColors.secondary,
-                title: TKeys.featureManageTitle.tr,
-                desc: TKeys.featureManageDesc.tr,
-              ),
-              _Feature(
-                icon: Icons.shield_outlined,
-                color: AppColors.activeStatus,
-                title: TKeys.featureSecureTitle.tr,
-                desc: TKeys.featureSecureDesc.tr,
-              ),
-            ];
+    final items = features.isNotEmpty
+        ? features
+              .map(
+                (f) => _Feature(
+                  icon: f.materialIcon,
+                  imageUrl: f.hasImage ? f.image : null,
+                  color: f.color,
+                  title: f.title,
+                  desc: f.description,
+                ),
+              )
+              .toList()
+        : <_Feature>[
+            _Feature(
+              icon: Icons.verified_outlined,
+              color: AppColors.primary,
+              title: TKeys.featureVerifiedTitle.tr,
+              desc: TKeys.featureVerifiedDesc.tr,
+            ),
+            _Feature(
+              icon: Icons.people_alt_outlined,
+              color: AppColors.secondary,
+              title: TKeys.featureManageTitle.tr,
+              desc: TKeys.featureManageDesc.tr,
+            ),
+            _Feature(
+              icon: Icons.shield_outlined,
+              color: AppColors.activeStatus,
+              title: TKeys.featureSecureTitle.tr,
+              desc: TKeys.featureSecureDesc.tr,
+            ),
+          ];
 
     // Always stack vertically — 3-column grid clips Hindi/English on many phones.
     return Column(
@@ -302,14 +278,7 @@ class _FeatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(14.w, 14.h, 14.w, 16.h),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(18.r),
-        boxShadow: AppColors.cardShadowSoft,
-      ),
+    return EmployerPanel(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -321,19 +290,14 @@ class _FeatureCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(14.r),
             ),
             clipBehavior: Clip.antiAlias,
-            child:
-                feature.imageUrl != null
-                    ? CachedNetworkImage(
-                      imageUrl: feature.imageUrl!,
-                      fit: BoxFit.cover,
-                      errorWidget:
-                          (_, __, ___) => Icon(
-                            feature.icon,
-                            size: 22.sp,
-                            color: feature.color,
-                          ),
-                    )
-                    : Icon(feature.icon, size: 22.sp, color: feature.color),
+            child: feature.imageUrl != null
+                ? CachedNetworkImage(
+                    imageUrl: feature.imageUrl!,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, __, ___) =>
+                        Icon(feature.icon, size: 22.sp, color: feature.color),
+                  )
+                : Icon(feature.icon, size: 22.sp, color: feature.color),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -346,10 +310,9 @@ class _FeatureCard extends StatelessWidget {
                   style: AppTextStyles.labelMedium.copyWith(
                     fontWeight: FontWeight.w700,
                     height: 1.35,
-                    color:
-                        isDark
-                            ? AppColors.textPrimaryDark
-                            : AppColors.textPrimaryLight,
+                    color: isDark
+                        ? AppColors.textPrimaryDark
+                        : AppColors.textPrimaryLight,
                   ),
                 ),
                 SizedBox(height: 4.h),
@@ -357,10 +320,9 @@ class _FeatureCard extends StatelessWidget {
                   feature.desc,
                   softWrap: true,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color:
-                        isDark
-                            ? AppColors.textSecondaryDark
-                            : AppColors.textSecondaryLight,
+                    color: isDark
+                        ? AppColors.textSecondaryDark
+                        : AppColors.textSecondaryLight,
                     fontWeight: FontWeight.w400,
                     height: 1.45,
                   ),
@@ -391,60 +353,53 @@ class _AboutSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.all(18.w),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: AppColors.cardShadowSoft,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 40.w,
-                height: 40.w,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12.r),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: EmployerPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40.w,
+                  height: 40.w,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Icon(icon, size: 21.sp, color: accent),
                 ),
-                child: Icon(icon, size: 21.sp, color: accent),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Text(
-                  title,
-                  softWrap: true,
-                  style: AppTextStyles.heading4.copyWith(
-                    fontWeight: FontWeight.w700,
-                    height: 1.35,
-                    color:
-                        isDark
-                            ? AppColors.textPrimaryDark
-                            : AppColors.textPrimaryLight,
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Text(
+                    title,
+                    softWrap: true,
+                    style: AppTextStyles.heading4.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                      color: isDark
+                          ? AppColors.textPrimaryDark
+                          : AppColors.textPrimaryLight,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          Text(
-            body,
-            softWrap: true,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color:
-                  isDark
-                      ? AppColors.textSecondaryDark
-                      : AppColors.textSecondaryLight,
-              height: 1.7,
+              ],
             ),
-          ),
-        ],
+            SizedBox(height: 12.h),
+            Text(
+              body,
+              softWrap: true,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: isDark
+                    ? AppColors.textSecondaryDark
+                    : AppColors.textSecondaryLight,
+                height: 1.7,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

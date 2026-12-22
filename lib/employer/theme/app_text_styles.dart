@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// All text styles. Use these — never define text styles inline in widgets.
 class AppTextStyles {
@@ -8,126 +7,165 @@ class AppTextStyles {
   static const String fontFamily = 'Poppins';
 
   // ── Display ────────────────────────────────────────────
-  static TextStyle displayLarge = TextStyle(
+  static const TextStyle displayLarge = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 32.sp,
+    fontSize: 32,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.5,
   );
 
-  static TextStyle displayMedium = TextStyle(
+  static const TextStyle displayMedium = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 28.sp,
+    fontSize: 28,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.3,
   );
 
   // ── Headings ───────────────────────────────────────────
-  static TextStyle heading1 = TextStyle(
+  static const TextStyle heading1 = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 24.sp,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.3,
-  );
-
-  static TextStyle heading2 = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 20.sp,
+    fontSize: 24,
     fontWeight: FontWeight.w700,
   );
 
-  static TextStyle heading3 = TextStyle(
+  static const TextStyle heading2 = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 18.sp,
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+  );
+
+  static const TextStyle heading3 = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 18,
     fontWeight: FontWeight.w600,
   );
 
-  static TextStyle heading4 = TextStyle(
+  static const TextStyle heading4 = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 16.sp,
+    fontSize: 16,
     fontWeight: FontWeight.w600,
   );
 
   // ── Body ───────────────────────────────────────────────
-  static TextStyle bodyLarge = TextStyle(
+  static const TextStyle bodyLarge = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 16.sp,
+    fontSize: 16,
     fontWeight: FontWeight.w400,
-    height: 1.5,
   );
 
-  static TextStyle bodyMedium = TextStyle(
+  static const TextStyle bodyMedium = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14.sp,
+    fontSize: 14,
     fontWeight: FontWeight.w400,
-    height: 1.5,
   );
 
-  static TextStyle bodySmall = TextStyle(
+  static const TextStyle bodySmall = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12.sp,
+    fontSize: 12,
     fontWeight: FontWeight.w400,
-    height: 1.4,
   );
 
   // ── Label ──────────────────────────────────────────────
-  static TextStyle labelLarge = TextStyle(
+  static const TextStyle labelLarge = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14.sp,
+    fontSize: 14,
     fontWeight: FontWeight.w500,
   );
 
-  static TextStyle labelMedium = TextStyle(
+  static const TextStyle labelMedium = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12.sp,
+    fontSize: 12,
     fontWeight: FontWeight.w500,
   );
 
-  static TextStyle labelSmall = TextStyle(
+  static const TextStyle labelSmall = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 11.sp,
+    fontSize: 11,
     fontWeight: FontWeight.w500,
     letterSpacing: 0.2,
   );
 
   // ── Button ─────────────────────────────────────────────
-  static TextStyle button = TextStyle(
+  static const TextStyle button = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 16.sp,
+    fontSize: 16,
     fontWeight: FontWeight.w600,
-    letterSpacing: 0.2,
   );
 
-  static TextStyle buttonSmall = TextStyle(
+  static const TextStyle buttonSmall = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14.sp,
+    fontSize: 14,
     fontWeight: FontWeight.w600,
   );
 
   // ── Caption ────────────────────────────────────────────
-  static TextStyle caption = TextStyle(
+  static const TextStyle caption = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 11.sp,
+    fontSize: 11,
     fontWeight: FontWeight.w400,
     letterSpacing: 0.2,
   );
 
   // ── Input ──────────────────────────────────────────────
-  static TextStyle inputText = TextStyle(
+  static const TextStyle inputText = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 15.sp,
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+  );
+
+  static const TextStyle inputHint = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 15,
     fontWeight: FontWeight.w400,
   );
 
-  static TextStyle inputHint = TextStyle(
+  static const TextStyle inputLabel = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14.sp,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+  );
+
+  static const TextStyle inputError = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12,
     fontWeight: FontWeight.w400,
   );
 
-  static TextStyle inputLabel = TextStyle(
+  static const TextStyle statusBadge = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 13.sp,
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.2,
+    height: 1.2,
+  );
+
+  static const TextStyle emptyStateTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+  );
+
+  static const TextStyle emptyStateMessage = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+  );
+
+  static const TextStyle cardTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+  );
+
+  static const TextStyle cardSubtitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+  );
+
+  static const TextStyle navigationLabel = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 10,
+    height: 1.2,
     fontWeight: FontWeight.w500,
   );
 }

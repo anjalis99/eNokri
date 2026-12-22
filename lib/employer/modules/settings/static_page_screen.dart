@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+import '../../localization/translation_keys.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
-import '../../utils/app_navigator.dart';
+import '../../widgets/app_back_button.dart';
+import '../../widgets/employer_form_layout.dart';
+import '../../widgets/employer_page_content.dart';
+import '../../widgets/empty_state_widget.dart';
 
 class StaticPageScreen extends StatelessWidget {
   const StaticPageScreen({super.key});
@@ -11,40 +16,28 @@ class StaticPageScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // Per-route args: Get.arguments points at whichever route is on top.
     final raw = ModalRoute.of(context)?.settings.arguments;
-    final args =
-        raw is Map ? Map<String, dynamic>.from(raw) : const <String, dynamic>{};
+    final args = raw is Map
+        ? Map<String, dynamic>.from(raw)
+        : const <String, dynamic>{};
     final title = args['title'] as String? ?? '';
     final content = args['content'] as String? ?? '';
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title, style: AppTextStyles.heading4),
-        centerTitle: true,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 18.sp,
-          ),
-          onPressed: () => AppNavigator.back(),
-        ),
-      ),
-      body: SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
-        child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(16.w),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.cardDark : AppColors.cardLight,
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: isDark ? AppColors.borderDark : AppColors.borderLight,
-            ),
-            boxShadow: AppColors.cardShadow,
-          ),
-          child: _HtmlContent(html: content, isDark: isDark),
-        ),
+      appBar: employerFormAppBar(context, title, const AppBackButton()),
+      body: EmployerPageContent(
+        child: content.trim().isEmpty
+            ? EmptyStateWidget(
+                icon: Icons.description_outlined,
+                message: TKeys.staticPageEmpty.tr,
+              )
+            : SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                child: EmployerPanel(
+                  child: _HtmlContent(html: content, isDark: isDark),
+                ),
+              ),
       ),
     );
   }
@@ -62,20 +55,17 @@ class _HtmlContent extends StatelessWidget {
       isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
   Color get _textSecondary =>
       isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
-  Color get _divider =>
-      isDark ? AppColors.borderDark : AppColors.borderLight;
+  Color get _divider => isDark ? AppColors.borderDark : AppColors.borderLight;
 
   @override
   Widget build(BuildContext context) {
-    if (html.isEmpty) {
-      return Text(
-        'No content available.',
-        style: AppTextStyles.bodyMedium.copyWith(color: _textSecondary),
-      );
+    final blocks = _parse(html);
+    if (blocks.isEmpty) {
+      return Text(TKeys.staticPageEmpty.tr, style: AppTextStyles.bodyMedium);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: _parse(html),
+      children: blocks,
     );
   }
 
@@ -107,24 +97,28 @@ class _HtmlContent extends StatelessWidget {
           if (widgets.isNotEmpty) {
             widgets.add(Divider(height: 24.h, color: _divider));
           }
-          widgets.add(Text(
-            inner,
-            style: AppTextStyles.heading3.copyWith(
-              color: _textPrimary,
-              fontWeight: FontWeight.w700,
+          widgets.add(
+            Text(
+              inner,
+              style: AppTextStyles.heading3.copyWith(
+                color: _textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ));
+          );
           widgets.add(SizedBox(height: 12.h));
         }
       } else if (tag == 'h3' || tag == 'h4') {
         if (inner.isNotEmpty) {
-          widgets.add(Text(
-            inner,
-            style: AppTextStyles.labelLarge.copyWith(
-              color: _textPrimary,
-              fontWeight: FontWeight.w600,
+          widgets.add(
+            Text(
+              inner,
+              style: AppTextStyles.labelLarge.copyWith(
+                color: _textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ));
+          );
           widgets.add(SizedBox(height: 8.h));
         }
       } else if (tag == 'p') {
@@ -134,26 +128,28 @@ class _HtmlContent extends StatelessWidget {
         }
       } else if (tag == 'li') {
         if (inner.isNotEmpty) {
-          widgets.add(Padding(
-            padding: EdgeInsets.only(left: 4.w, bottom: 6.h),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(top: 6.h, right: 8.w),
-                  child: Container(
-                    width: 5.w,
-                    height: 5.w,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.primary,
+          widgets.add(
+            Padding(
+              padding: EdgeInsets.only(left: 4.w, bottom: 6.h),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: 6.h, right: 8.w),
+                    child: Container(
+                      width: 5.w,
+                      height: 5.w,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
-                ),
-                Expanded(child: _para(inner)),
-              ],
+                  Expanded(child: _para(inner)),
+                ],
+              ),
             ),
-          ));
+          );
         }
       }
 
@@ -174,12 +170,12 @@ class _HtmlContent extends StatelessWidget {
   }
 
   Widget _para(String text) => Text(
-        text,
-        style: AppTextStyles.bodyMedium.copyWith(
-          color: _textSecondary,
-          height: 1.7,
-        ),
-      );
+    text,
+    style: AppTextStyles.bodyMedium.copyWith(
+      color: _textSecondary,
+      height: 1.7,
+    ),
+  );
 
   String _strip(String input) =>
       input.replaceAll(RegExp(r'<[^>]*>'), '').trim();

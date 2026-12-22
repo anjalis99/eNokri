@@ -10,6 +10,8 @@ import '../../../theme/app_text_styles.dart';
 import '../../../utils/app_navigator.dart';
 import '../../../utils/helpers.dart';
 import '../../../widgets/empty_state_widget.dart';
+import '../../../widgets/employer_form_layout.dart';
+import '../../../widgets/recruitment_components.dart';
 import '../../../widgets/shimmer_loader.dart';
 import '../../../widgets/status_chip_widget.dart';
 import '../hired_detail_controller.dart';
@@ -21,29 +23,18 @@ class HiredDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ctrl = Get.find<HiredDetailController>();
-    return SafeArea(
-      top: false,
-      bottom: true,
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: AppColors.screenBackground,
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-          leading: IconButton(
-            icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 20.sp,
-              color: Colors.black87,
-            ),
-            onPressed: () => AppNavigator.back(),
-          ),
-          title: Text(
-            TKeys.hiredCandidateDetail.tr,
-            style: AppTextStyles.heading4,
-          ),
-          centerTitle: true,
+    return Scaffold(
+      appBar: employerFormAppBar(
+        context,
+        TKeys.hiredCandidateDetail.tr,
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => AppNavigator.back(),
         ),
-        body: Obx(() {
+      ),
+      body: RecruitmentContent(
+        child: Obx(() {
           if (ctrl.isLoading && ctrl.item.value == null) {
             return ListView(
               padding: EdgeInsets.all(16.w),
@@ -69,16 +60,16 @@ class HiredDetailScreen extends StatelessWidget {
             onRefresh: ctrl.loadDetail,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   HiredCardWidget(item: item, isDetail: true),
-                  SizedBox(height: 14.h),
+                  const SizedBox(height: 14),
                   _ContactSection(item: item),
                   if ((item.experienceLabel ?? '').trim().isNotEmpty ||
                       (item.qualification ?? '').trim().isNotEmpty) ...[
-                    SizedBox(height: 14.h),
+                    const SizedBox(height: 14),
                     _InfoSection(item: item),
                   ],
                 ],
@@ -105,30 +96,25 @@ class _ContactSection extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: AppColors.cardShadow,
-      ),
+    return RecruitmentCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             TKeys.contact.tr,
-            style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700),
+            style: AppTextStyles.labelLarge.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (hidden) ...[
-            SizedBox(height: 10.h),
+            const SizedBox(height: 10),
             StatusChip(
               status: 'not_available',
               customLabel: item.availabilityTag ?? TKeys.notAvailable.tr,
             ),
           ],
           if (phone.isNotEmpty) ...[
-            SizedBox(height: 10.h),
+            const SizedBox(height: 10),
             _ContactRow(
               icon: Icons.phone_outlined,
               text: phone,
@@ -136,7 +122,7 @@ class _ContactSection extends StatelessWidget {
             ),
           ],
           if (email.isNotEmpty) ...[
-            SizedBox(height: 8.h),
+            const SizedBox(height: 8),
             _ContactRow(
               icon: Icons.email_outlined,
               text: email,
@@ -161,27 +147,22 @@ class _InfoSection extends StatelessWidget {
     final exp = expRaw.isEmpty ? '' : Helpers.experienceLabel(expRaw);
     final qual = (item.qualification ?? '').trim();
 
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: AppColors.cardShadow,
-      ),
+    return RecruitmentCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             TKeys.additionalInfo.tr,
-            style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700),
+            style: AppTextStyles.labelLarge.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (exp.isNotEmpty) ...[
-            SizedBox(height: 10.h),
+            const SizedBox(height: 10),
             _InfoRow(label: TKeys.experience.tr, value: exp),
           ],
           if (qual.isNotEmpty) ...[
-            SizedBox(height: 8.h),
+            const SizedBox(height: 8),
             _InfoRow(label: TKeys.qualification.tr, value: qual),
           ],
         ],
@@ -205,13 +186,13 @@ class _ContactRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8.r),
+      borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 4.h),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            Icon(icon, size: 18.sp, color: AppColors.primary),
-            SizedBox(width: 8.w),
+            Icon(icon, size: 18, color: AppColors.primary),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 text,
@@ -236,26 +217,17 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 100.w,
-          child: Text(
-            label,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.textHintLight,
-            ),
+        Text(
+          label,
+          style: AppTextStyles.labelMedium.copyWith(
+            color: AppColors.textSecondaryLight,
           ),
         ),
-        Expanded(
-          child: Text(
-            value,
-            style: AppTextStyles.bodyMedium.copyWith(
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
+        const SizedBox(height: 4),
+        Text(value, style: AppTextStyles.bodyMedium),
       ],
     );
   }

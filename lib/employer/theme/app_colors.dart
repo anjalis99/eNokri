@@ -36,6 +36,15 @@ class AppColors {
   static const Color dividerDark = Color(0xFF1E293B);
   static const Color iconDark = Color(0xFFCBD5E1);
 
+  static final Color employerHomeBackground = Color.alphaBlend(
+    secondary.withValues(alpha: 0.04),
+    cardLight,
+  );
+  static final Color employerHomeAction = Color.alphaBlend(
+    backgroundDark.withValues(alpha: 0.10),
+    primaryDark,
+  );
+
   // ── Semantics ──────────────────────────────────────────
   static const Color success = Color(0xFF16A34A);
   static const Color successLight = Color(0xFFDCFCE7);

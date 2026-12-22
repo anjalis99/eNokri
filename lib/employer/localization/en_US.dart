@@ -33,7 +33,7 @@ const Map<String, String> enUS = {
 
   // OTP
   TKeys.verificationTitle: 'Verification',
-  TKeys.verificationSubtitle: 'Enter your @len digit OTP sent on ',
+  TKeys.verificationSubtitle: 'Enter the @len-digit code sent to @mobile.',
   TKeys.logIn: 'Log In',
   TKeys.resend: 'Resend ',
   TKeys.otpSentTo: 'OTP sent to ',
@@ -120,6 +120,8 @@ const Map<String, String> enUS = {
   TKeys.audienceNonprofessional: 'General job',
   TKeys.audienceBoth: 'Both (Professional & General)',
   TKeys.openings: 'Number of Openings',
+  TKeys.increaseOpenings: 'Increase openings',
+  TKeys.decreaseOpenings: 'Decrease openings',
   TKeys.postJob: 'Post Job',
   TKeys.jobActive: 'Active',
   TKeys.jobPaused: 'Paused',
@@ -420,7 +422,7 @@ const Map<String, String> enUS = {
   TKeys.pleaseSelectSubcategory: 'Please select a subcategory',
   TKeys.yourInfoSafe: 'Your information will be kept safe',
   TKeys.employer: 'Employer',
-  TKeys.helloGreeting: 'Hello! 👋',
+  TKeys.helloGreeting: 'Hello,',
   TKeys.heroEmployerTagline: 'App for those who hire & post jobs',
 
   // Home redesign
@@ -564,6 +566,8 @@ const Map<String, String> enUS = {
   TKeys.unlockPremiumFeatures: 'Unlock premium features',
   TKeys.activePlan: 'Active Plan',
   TKeys.noActivePlan: 'No active plan',
+  TKeys.noSubscriptionPlans: 'No subscription plans are available.',
+  TKeys.staticPageEmpty: 'No content available.',
   TKeys.subscribeToPostJobs: 'Subscribe to post jobs',
   TKeys.jobPostsLabel: 'Job Posts',
   TKeys.resumeViewsLabel: 'Resume Views',
@@ -664,7 +668,7 @@ const Map<String, String> enUS = {
   TKeys.employerRegisterTitle: 'Create Your Employer Profile',
   TKeys.employerRegisterSubtitle:
       'Register your organization to post job opportunities and connect with suitable candidates.',
-  TKeys.employerDashboardWelcome: "Welcome! Let's Find the Right Candidates",
+  TKeys.employerDashboardWelcome: "Welcome! Let's find the right candidates",
   TKeys.employerDashboardSubtitle:
       'Post job opportunities, discover suitable candidates and manage your hiring process from one place.',
   TKeys.employerSectionPostJob: 'Post a Job',

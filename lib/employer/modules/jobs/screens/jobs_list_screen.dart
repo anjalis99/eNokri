@@ -5,6 +5,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../jobs_controller.dart';
+import '../widgets/job_card_elements.dart';
+import '../../../widgets/employer_form_layout.dart';
 import '../../job_requests/job_requests_controller.dart';
 import '../../job_requests/widgets/job_requests_tab_content.dart';
 import '../../hired/hired_controller.dart';
@@ -207,11 +209,10 @@ class _JobsListScreenState extends State<JobsListScreen> {
       if (controller.isLoading && controller.jobs.isEmpty) {
         return ListView.separated(
           primary: false,
-          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 24.h),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           itemCount: 4,
           separatorBuilder: (_, __) => SizedBox(height: 12.h),
-          itemBuilder: (_, __) =>
-              ShimmerLoader(height: 160, borderRadius: 12),
+          itemBuilder: (_, __) => ShimmerLoader(height: 160, borderRadius: 12),
         );
       }
       if (controller.isError) {
@@ -232,8 +233,9 @@ class _JobsListScreenState extends State<JobsListScreen> {
               _ => TKeys.noInactiveJobsYet.tr,
             },
             buttonLabel: _tabIndex == 0 ? TKeys.postJobCta.tr : null,
-            onButtonPressed:
-                _tabIndex == 0 ? () => Get.toNamed(AppRoutes.createJob) : null,
+            onButtonPressed: _tabIndex == 0
+                ? () => Get.toNamed(AppRoutes.createJob)
+                : null,
           ),
         );
       }
@@ -266,11 +268,14 @@ class _JobsListScreenState extends State<JobsListScreen> {
               'employer_jobs_${_tabIndex}_${_listVersions[_tabIndex]}',
             ),
             primary: false,
-            physics: AlwaysScrollableScrollPhysics(parent: EmployerScroll.physics),
+            physics: AlwaysScrollableScrollPhysics(
+              parent: EmployerScroll.physics,
+            ),
             cacheExtent: 700,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 32.h),
-            itemCount: header +
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            itemCount:
+                header +
                 jobs.length +
                 (controller.isLoadingMore ? 1 : 0) +
                 (showLoadMore ? 1 : 0),
@@ -312,58 +317,63 @@ class _JobsListScreenState extends State<JobsListScreen> {
   Widget build(BuildContext context) {
     final controller = Get.find<JobsController>();
     final theme = Theme.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final editingInShortViewport =
+        keyboard > 0 && MediaQuery.sizeOf(context).height - keyboard < 240;
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        toolbarHeight: AppSizes.appBarHeight,
-        title: Text(
-          _jobsTabTitles[_tabIndex].tr,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.heading4.copyWith(
-            color: theme.colorScheme.onSurface,
-            fontWeight: FontWeight.w700,
+      appBar: editingInShortViewport
+          ? null
+          : employerFormAppBar(
+              context,
+              _jobsTabTitles[_tabIndex].tr,
+              null,
+              centerTitle: false,
+              trailing: IconButton(
+                tooltip: TKeys.createJob.tr,
+                icon: const Icon(
+                  Icons.add_rounded,
+                  size: 24,
+                  color: AppColors.primaryDark,
+                ),
+                onPressed: () => Get.toNamed(AppRoutes.createJob),
+              ),
+            ),
+      body: SafeArea(
+        top: editingInShortViewport,
+        bottom: false,
+        child: JobContentWidth(
+          child: Column(
+            children: [
+              Offstage(
+                offstage: editingInShortViewport,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: _ToggleTabs(
+                    selected: _tabIndex,
+                    onSwitch: (i) => _switchTab(i, controller),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  editingInShortViewport ? 4 : 12,
+                ),
+                child: ListSearchBar(
+                  controller: _searchCtrl,
+                  hint: _searchHint,
+                  onChanged: _onSearchChanged,
+                  onClear: _clearSearch,
+                ),
+              ),
+              // Job list / Job Requests / Hired
+              Expanded(child: _buildTabBody(controller)),
+            ],
           ),
         ),
-        centerTitle: false,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        surfaceTintColor: Colors.transparent,
-        backgroundColor: theme.scaffoldBackgroundColor,
-        foregroundColor: theme.colorScheme.onSurface,
-        actions: [
-          IconButton(
-            icon: Icon(
-              Icons.add_rounded,
-              size: AppSizes.navIconSize + 2,
-              color: AppColors.primary,
-            ),
-            onPressed: () => Get.toNamed(AppRoutes.createJob),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Toggle tabs
-          Padding(
-            padding: EdgeInsets.fromLTRB(12.w, 4.h, 12.w, 10.h),
-            child: _ToggleTabs(
-              selected: _tabIndex,
-              onSwitch: (i) => _switchTab(i, controller),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
-            child: ListSearchBar(
-              controller: _searchCtrl,
-              hint: _searchHint,
-              onChanged: _onSearchChanged,
-              onClear: _clearSearch,
-            ),
-          ),
-          // Job list / Job Requests / Hired
-          Expanded(child: _buildTabBody(controller)),
-        ],
       ),
     );
   }
@@ -425,55 +435,56 @@ class _ToggleTabsState extends State<_ToggleTabs> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 50.h,
       decoration: BoxDecoration(
         color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(30.r),
+        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
         border: Border.all(color: AppColors.borderLight),
       ),
       clipBehavior: Clip.hardEdge,
-      child: ListView(
+      child: SingleChildScrollView(
         controller: _scrollController,
         scrollDirection: Axis.horizontal,
         physics: EmployerScroll.horizontalPhysics,
-        padding: EdgeInsets.fromLTRB(4.w, 4.h, 16.w, 4.h),
-        children: [
-          _Tab(
-            key: _tabKeys[0],
-            label: _jobsTabTitles[0].tr,
-            selected: widget.selected == 0,
-            selectedColor: AppColors.secondary,
-            onTap: () => _onSwitch(0),
-          ),
-          _Tab(
-            key: _tabKeys[1],
-            label: _jobsTabTitles[1].tr,
-            selected: widget.selected == 1,
-            selectedColor: AppColors.primary,
-            onTap: () => _onSwitch(1),
-          ),
-          _Tab(
-            key: _tabKeys[JobsController.draftSubTab],
-            label: TKeys.draftJobs.tr,
-            selected: widget.selected == JobsController.draftSubTab,
-            selectedColor: AppColors.primary,
-            onTap: () => _onSwitch(JobsController.draftSubTab),
-          ),
-          _Tab(
-            key: _tabKeys[2],
-            label: _jobsTabTitles[2].tr,
-            selected: widget.selected == 2,
-            selectedColor: AppColors.info,
-            onTap: () => _onSwitch(2),
-          ),
-          _Tab(
-            key: _tabKeys[3],
-            label: _jobsTabTitles[3].tr,
-            selected: widget.selected == 3,
-            selectedColor: AppColors.success,
-            onTap: () => _onSwitch(3),
-          ),
-        ],
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          children: [
+            _Tab(
+              key: _tabKeys[0],
+              label: _jobsTabTitles[0].tr,
+              selected: widget.selected == 0,
+              selectedColor: AppColors.secondary,
+              onTap: () => _onSwitch(0),
+            ),
+            _Tab(
+              key: _tabKeys[1],
+              label: _jobsTabTitles[1].tr,
+              selected: widget.selected == 1,
+              selectedColor: AppColors.primary,
+              onTap: () => _onSwitch(1),
+            ),
+            _Tab(
+              key: _tabKeys[JobsController.draftSubTab],
+              label: TKeys.draftJobs.tr,
+              selected: widget.selected == JobsController.draftSubTab,
+              selectedColor: AppColors.primary,
+              onTap: () => _onSwitch(JobsController.draftSubTab),
+            ),
+            _Tab(
+              key: _tabKeys[2],
+              label: _jobsTabTitles[2].tr,
+              selected: widget.selected == 2,
+              selectedColor: AppColors.info,
+              onTap: () => _onSwitch(2),
+            ),
+            _Tab(
+              key: _tabKeys[3],
+              label: _jobsTabTitles[3].tr,
+              selected: widget.selected == 3,
+              selectedColor: AppColors.success,
+              onTap: () => _onSwitch(3),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -496,40 +507,35 @@ class _Tab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(right: 6.w),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(26.r),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: 42.h,
-            alignment: Alignment.center,
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            decoration: BoxDecoration(
-              color: selected ? selectedColor : Colors.transparent,
-              borderRadius: BorderRadius.circular(26.r),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: selectedColor.withValues(alpha: 0.25),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.labelMedium.copyWith(
-                color: selected ? Colors.white : AppColors.textPrimaryLight,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                fontSize: 13.sp,
-                height: 1.1,
+      padding: const EdgeInsetsDirectional.only(end: 6),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              constraints: const BoxConstraints(
+                minHeight: AppSizes.touchTarget,
+              ),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: selected
+                    ? selectedColor.withValues(alpha: 0.14)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                label,
+                softWrap: false,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textPrimaryLight,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
             ),
           ),
@@ -564,75 +570,33 @@ class _MyJobCard extends StatelessWidget {
     final categoryLabel = (job.categoryTag ?? job.category ?? '').isNotEmpty
         ? (job.categoryTag ?? job.category)!.toUpperCase()
         : null;
-    final locationText =
-        job.locationDisplay ?? job.location ?? '';
-    final dateText = job.displayDate ??
+    final locationText = job.locationDisplay ?? job.location ?? '';
+    final dateText =
+        job.displayDate ??
         (job.createdAt != null ? _formatDate(job.createdAt!) : '');
     final appliedText = job.appliedDisplay;
+    void toggleStatus() => controller.changeStatus(job.id, !isActive);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: AppColors.cardShadow,
-      ),
-      padding: EdgeInsets.all(14.w),
+    return JobCardSurface(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Content tap → detail. Actions are outside so edit works.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          InkWell(
             onTap: onOpenDetail,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CardStatusRow(
+                  sizeStatusToContent: true,
                   content: categoryLabel == null
                       ? const SizedBox.shrink()
-                      : Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8.w,
-                          vertical: 3.h,
+                      : Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: JobCardTag(label: categoryLabel),
                         ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceLight,
-                          borderRadius: BorderRadius.circular(20.r),
-                          border: Border.all(color: AppColors.borderLight),
-                        ),
-                        child: Text(
-                          categoryLabel,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: AppColors.textSecondaryLight,
-                            fontSize: 10.sp,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ),
-                  status: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 10.w,
-                      vertical: 4.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                    child: Text(
-                      statusText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 10.sp,
-                      ),
-                    ),
-                  ),
+                  status: JobCardTag(label: statusText, accent: statusColor),
                 ),
-                SizedBox(height: 10.h),
+                const SizedBox(height: 10),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -640,7 +604,7 @@ class _MyJobCard extends StatelessWidget {
                       companyLogo: job.companyLogo,
                       companyName: job.companyName,
                     ),
-                    SizedBox(width: 10.w),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -650,21 +614,16 @@ class _MyJobCard extends StatelessWidget {
                             shortlistState: controller.shortlists,
                             title: Text(
                               job.title,
-                              style: AppTextStyles.labelLarge
-                                  .copyWith(fontWeight: FontWeight.w600),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.cardTitle,
                             ),
                           ),
                           if ((job.companyName ?? '').isNotEmpty) ...[
-                            SizedBox(height: 2.h),
+                            const SizedBox(height: 4),
                             Text(
                               job.companyName!,
-                              style: AppTextStyles.labelSmall.copyWith(
+                              style: AppTextStyles.cardSubtitle.copyWith(
                                 color: AppColors.textSecondaryLight,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ],
@@ -672,165 +631,79 @@ class _MyJobCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(height: 8.h),
-                if (dateText.isNotEmpty)
-                  Row(
+                if (dateText.isNotEmpty || locationText.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 6,
                     children: [
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        size: 12.sp,
-                        color: AppColors.textHintLight,
-                      ),
-                      SizedBox(width: 4.w),
-                      Flexible(
-                        child: Text(
-                          dateText,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.labelSmall
-                              .copyWith(color: AppColors.textHintLight),
+                      if (dateText.isNotEmpty)
+                        JobCardMeta(
+                          icon: Icons.calendar_today_outlined,
+                          label: dateText,
                         ),
-                      ),
+                      if (locationText.isNotEmpty)
+                        JobCardMeta(
+                          icon: Icons.location_on_outlined,
+                          label: locationText,
+                        ),
                     ],
                   ),
-                if (dateText.isNotEmpty) SizedBox(height: 4.h),
-                if (locationText.isNotEmpty)
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_outlined,
-                        size: 13.sp,
-                        color: AppColors.textHintLight,
-                      ),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: Text(
-                          locationText,
-                          style: AppTextStyles.labelSmall
-                              .copyWith(color: AppColors.textHintLight),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
+                ],
               ],
             ),
           ),
-          SizedBox(height: 10.h),
-          Divider(height: 1, color: AppColors.borderLight),
-          SizedBox(height: 8.h),
-          Row(
+          const Divider(height: 24, color: AppColors.borderLight),
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _ActionIcon(
+              JobCardAction(
                 icon: Icons.edit_outlined,
-                tooltip: TKeys.editJob.tr,
-                onTap: () => Get.toNamed(
-                  AppRoutes.editJob,
-                  arguments: job,
-                ),
+                label: TKeys.editJob.tr,
+                accent: AppColors.primaryDark,
+                onPressed: () => Get.toNamed(AppRoutes.editJob, arguments: job),
               ),
-              SizedBox(width: 8.w),
-              _ActionIcon(
+              JobCardAction(
                 icon: Icons.copy_outlined,
-                tooltip: TKeys.duplicateJob.tr,
-                onTap: () => _confirmDuplicate(job.id),
+                label: TKeys.duplicateJob.tr,
+                onPressed: () => _confirmDuplicate(job.id),
               ),
-              SizedBox(width: 8.w),
-              if (canToggle) ...[
-                GestureDetector(
-                  onTap: () => controller.changeStatus(job.id, !isActive),
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 4.w, vertical: 4.h),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisSize: MainAxisSize.min,
+              if (canToggle)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: InkWell(
+                        onTap: toggleStatus,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               TKeys.jobToggleHint.tr,
-                              style: AppTextStyles.labelSmall.copyWith(
-                                fontSize: 10.sp,
-                                fontWeight: FontWeight.w700,
-                                color: isActive
-                                    ? AppColors.activeStatus
-                                    : AppColors.inactiveStatus,
-                              ),
+                              style: AppTextStyles.labelMedium,
                             ),
-                            SizedBox(height: 2.h),
                             Text(
                               statusText,
-                              style: AppTextStyles.caption.copyWith(
-                                fontSize: 9.sp,
-                                color: isActive
-                                    ? AppColors.activeStatus
-                                    : AppColors.inactiveStatus,
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textSecondaryLight,
                               ),
                             ),
                           ],
                         ),
-                        SizedBox(width: 8.w),
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          width: 42.w,
-                          height: 24.h,
-                          decoration: BoxDecoration(
-                            color: isActive
-                                ? AppColors.activeStatus
-                                : AppColors.inactiveStatus,
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                          padding: EdgeInsets.all(2.w),
-                          alignment: isActive
-                              ? Alignment.centerRight
-                              : Alignment.centerLeft,
-                          child: Container(
-                            width: 20.w,
-                            height: 20.w,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.12),
-                                  blurRadius: 3,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                SizedBox(width: 8.w),
-              ],
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Icon(
-                      Icons.people_outline_rounded,
-                      size: 16.sp,
-                      color: AppColors.textSecondaryLight,
-                    ),
-                    SizedBox(width: 4.w),
-                    Flexible(
-                      child: Text(
-                        appliedText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelSmall
-                            .copyWith(color: AppColors.textSecondaryLight),
                       ),
+                    ),
+                    JobStatusControl(
+                      isActive: isActive,
+                      label: TKeys.jobToggleHint.tr,
+                      onToggle: toggleStatus,
                     ),
                   ],
                 ),
+              JobCardMeta(
+                icon: Icons.people_outline_rounded,
+                label: appliedText,
               ),
             ],
           ),
@@ -850,47 +723,24 @@ class _MyJobCard extends StatelessWidget {
 
   String _formatDate(DateTime dt) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
   }
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
-
-class _ActionIcon extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  final String? tooltip;
-
-  const _ActionIcon({
-    required this.icon,
-    required this.onTap,
-    this.tooltip,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final button = Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10.r),
-        child: Padding(
-          padding: EdgeInsets.all(8.w),
-          child: Icon(
-            icon,
-            size: 20.sp,
-            color: AppColors.textSecondaryLight,
-          ),
-        ),
-      ),
-    );
-    if (tooltip == null || tooltip!.isEmpty) return button;
-    return Tooltip(message: tooltip!, child: button);
-  }
-}
 
 class _JobLogo extends StatelessWidget {
   final String? companyLogo;
@@ -899,8 +749,8 @@ class _JobLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial =
-        (companyName?.isNotEmpty == true ? companyName![0] : 'C').toUpperCase();
+    final initial = (companyName?.isNotEmpty == true ? companyName![0] : 'C')
+        .toUpperCase();
     final fallback = Container(
       width: 46.w,
       height: 46.w,
@@ -916,9 +766,10 @@ class _JobLogo extends StatelessWidget {
       child: Text(
         initial,
         style: TextStyle(
-            color: Colors.white,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700),
+          color: Colors.white,
+          fontSize: 16.sp,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
 
@@ -937,6 +788,3 @@ class _JobLogo extends StatelessWidget {
     );
   }
 }
-
-
-

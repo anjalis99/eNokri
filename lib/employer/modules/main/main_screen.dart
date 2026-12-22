@@ -11,6 +11,7 @@ import '../dashboard/dashboard_screen.dart';
 import '../jobs/screens/jobs_list_screen.dart';
 import '../../localization/translation_keys.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_sizes.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/app_navigator.dart';
 import '../../widgets/common_dialog.dart';
@@ -30,9 +31,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   Widget _pageAt(int index) {
     return _pageCache.putIfAbsent(
       index,
-      () => index == 0
-          ? const DashboardScreen()
-          : const JobsListScreen(),
+      () => index == 0 ? const DashboardScreen() : const JobsListScreen(),
     );
   }
 
@@ -61,7 +60,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   Future<void> _handleBackPress() async {
     final now = DateTime.now();
-    final isSecondPress = _lastBackPressed != null &&
+    final isSecondPress =
+        _lastBackPressed != null &&
         now.difference(_lastBackPressed!) < const Duration(seconds: 2);
 
     if (isSecondPress) {
@@ -109,131 +109,158 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           onExitRequest: _handleBackPress,
         );
       },
-      child: Obx(
-        () {
-          final selected = controller.selectedIndex;
-          _visitedTabs.add(selected);
-          return Scaffold(
-            body: Obx(() {
-              final dashboard = Get.find<DashboardController>();
-              final activity = dashboard.nextIncomingApplication;
-              final reply = controller.nextCandidateReply;
-              return JobActivityPopup(
-                notice: reply != null
-                    ? JobActivityNotice.replied
-                    : activity == null
-                    ? null
-                    : JobActivityNotice.applied,
-                jobTitle: reply?.jobTitle ?? activity?.jobTitle ?? '',
-                onShown: () => reply != null
-                    ? controller.acknowledgeCandidateReply(reply)
-                    : activity != null &&
+      child: Obx(() {
+        final selected = controller.selectedIndex;
+        _visitedTabs.add(selected);
+        return Scaffold(
+          backgroundColor: selected == 0
+              ? AppColors.employerHomeBackground
+              : null,
+          body: Obx(() {
+            final dashboard = Get.find<DashboardController>();
+            final activity = dashboard.nextIncomingApplication;
+            final reply = controller.nextCandidateReply;
+            return JobActivityPopup(
+              notice: reply != null
+                  ? JobActivityNotice.replied
+                  : activity == null
+                  ? null
+                  : JobActivityNotice.applied,
+              jobTitle: reply?.jobTitle ?? activity?.jobTitle ?? '',
+              onShown: () => reply != null
+                  ? controller.acknowledgeCandidateReply(reply)
+                  : activity != null &&
                         dashboard.acknowledgeIncomingApplication(activity),
-                onOpen: () {
-                  if (reply != null) {
-                    if (reply.jobId.isNotEmpty && reply.applicationId.isNotEmpty) {
-                      Get.toNamed(
-                        AppRoutes.applicationDetail,
-                        arguments: {
-                          'jobId': reply.jobId,
-                          'applicationId': reply.applicationId,
-                        },
-                      );
-                    } else {
-                      Get.toNamed(AppRoutes.notifications);
-                    }
-                    return;
+              onOpen: () {
+                if (reply != null) {
+                  if (reply.jobId.isNotEmpty &&
+                      reply.applicationId.isNotEmpty) {
+                    Get.toNamed(
+                      AppRoutes.applicationDetail,
+                      arguments: {
+                        'jobId': reply.jobId,
+                        'applicationId': reply.applicationId,
+                      },
+                    );
+                  } else {
+                    Get.toNamed(AppRoutes.notifications);
                   }
-                  if (activity == null) return;
-                  Get.toNamed(
-                    AppRoutes.jobDetail,
-                    arguments: {
-                      'jobId': activity.jobId,
-                      'candidateTab': activity.stage.name,
-                    },
-                  );
-                },
-                child: IndexedStack(
-                  index: selected,
-                  children: List.generate(2, (tab) {
-                    if (!_visitedTabs.contains(tab)) {
-                      return const SizedBox.shrink();
-                    }
-                    return _pageAt(tab);
-                  }),
-                ),
-              );
-            }),
-            bottomNavigationBar: _BottomNav(controller: controller),
-          );
-        },
-      ),
+                  return;
+                }
+                if (activity == null) return;
+                Get.toNamed(
+                  AppRoutes.jobDetail,
+                  arguments: {
+                    'jobId': activity.jobId,
+                    'candidateTab': activity.stage.name,
+                  },
+                );
+              },
+              child: IndexedStack(
+                index: selected,
+                children: List.generate(2, (tab) {
+                  if (!_visitedTabs.contains(tab)) {
+                    return const SizedBox.shrink();
+                  }
+                  return _pageAt(tab);
+                }),
+              ),
+            );
+          }),
+          bottomNavigationBar: _BottomNav(
+            controller: controller,
+            selectedIndex: selected,
+          ),
+        );
+      }),
     );
   }
 }
 
 class _BottomNav extends StatelessWidget {
   final MainController controller;
-  const _BottomNav({required this.controller});
+  final int selectedIndex;
+
+  const _BottomNav({required this.controller, required this.selectedIndex});
 
   @override
   Widget build(BuildContext context) {
-    final labelHeight = MediaQuery.textScalerOf(context).scale(20);
-    return Material(
-      color: AppColors.cardLight,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.borderLight)),
-        ),
-        child: SafeArea(
-          top: false,
-          maintainBottomViewPadding: true,
-          child: SizedBox(
-            height: 46 + labelHeight.clamp(20.0, 48.0),
-            child: Obx(() {
-              final selected = controller.selectedIndex;
-              return Row(
-                children: [
-                  Expanded(
-                    child: _NavItem(
-                      icon: Icons.home_outlined,
-                      activeIcon: Icons.home_rounded,
-                      label: TKeys.home.tr,
-                      selected: selected == 0,
-                      onTap: () => controller.changeTab(0),
-                    ),
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 7),
+          child: Material(
+            color: AppColors.cardLight,
+            elevation: 10,
+            shadowColor: AppColors.backgroundDark.withValues(alpha: 0.22),
+            surfaceTintColor: Colors.transparent,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            clipBehavior: Clip.antiAlias,
+            child: SafeArea(
+              top: false,
+              maintainBottomViewPadding: true,
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppSizes.homeContentWidth,
                   ),
-                  Expanded(
-                    child: Center(
-                      child: Tooltip(
-                        message: TKeys.postNewJobTitle.tr,
-                        child: IconButton.filled(
-                          style: IconButton.styleFrom(
-                            backgroundColor: AppColors.primaryDark,
-                            foregroundColor: Colors.white,
-                            fixedSize: const Size.square(48),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _NavItem(
+                            icon: Icons.home_outlined,
+                            activeIcon: Icons.home_rounded,
+                            label: TKeys.home.tr,
+                            selected: selectedIndex == 0,
+                            onTap: () => controller.changeTab(0),
                           ),
-                          onPressed: () => controller.openCreateJobSheet(context),
-                          icon: const Icon(Icons.add_rounded, size: 26),
                         ),
-                      ),
+                        const Spacer(),
+                        Expanded(
+                          child: _NavItem(
+                            icon: Icons.work_outline_rounded,
+                            activeIcon: Icons.work_rounded,
+                            label: TKeys.myJobs.tr,
+                            selected: selectedIndex == 1,
+                            onTap: () => controller.changeTab(1),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Expanded(
-                    child: _NavItem(
-                      icon: Icons.work_outline_rounded,
-                      activeIcon: Icons.work_rounded,
-                      label: TKeys.myJobs.tr,
-                      selected: selected == 1,
-                      onTap: () => controller.changeTab(1),
-                    ),
-                  ),
-                ],
-              );
-            }),
+                ),
+              ),
+            ),
           ),
         ),
-      ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: Center(
+            child: Material(
+              shape: const CircleBorder(),
+              color: Colors.white,
+              elevation: 3,
+              shadowColor: AppColors.backgroundDark.withValues(alpha: 0.18),
+              child: IconButton.filled(
+                tooltip: TKeys.postNewJobTitle.tr,
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.employerHomeAction,
+                  foregroundColor: Colors.white,
+                  fixedSize: const Size.square(45),
+                  side: const BorderSide(color: Colors.white, width: 3),
+                ),
+                onPressed: () => controller.openCreateJobSheet(context),
+                icon: const Icon(Icons.add_rounded, size: 23),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -255,39 +282,27 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.secondary : AppColors.textSecondaryLight;
+    final color = selected ? AppColors.employerHomeAction : AppColors.iconLight;
     return Semantics(
       selected: selected,
       button: true,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 62),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                width: 56,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.secondaryLight : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Icon(selected ? activeIcon : icon, size: 21, color: color),
-              ),
+              Icon(selected ? activeIcon : icon, size: 24, color: color),
               const SizedBox(height: 2),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: color,
-                    height: 1.1,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.navigationLabel.copyWith(
+                  color: color,
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
             ],

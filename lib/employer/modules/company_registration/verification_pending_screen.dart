@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../core/session/session_manager.dart';
 import '../../repositories/profile_repository.dart';
@@ -11,12 +10,15 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_logo_widget.dart';
 import '../../widgets/common_button.dart';
+import '../../widgets/employer_form_layout.dart';
+import '../../widgets/auth_screen_background.dart';
 
 class VerificationPendingScreen extends StatefulWidget {
   const VerificationPendingScreen({super.key});
 
   @override
-  State<VerificationPendingScreen> createState() => _VerificationPendingScreenState();
+  State<VerificationPendingScreen> createState() =>
+      _VerificationPendingScreenState();
 }
 
 class _VerificationPendingScreenState extends State<VerificationPendingScreen> {
@@ -66,60 +68,71 @@ class _VerificationPendingScreenState extends State<VerificationPendingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Padding(
-                padding: EdgeInsets.all(32.w),
+        child: EmployerFormScroll(
+          centerWhenShort: true,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const SizedBox(height: 88, child: AppLogoSmall()),
+              const SizedBox(height: 24),
+              AuthFormCard(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const AppLogoSmall(),
-                    SizedBox(height: 48.h),
-                    Container(
-                      width: 100.w,
-                      height: 100.w,
-                      decoration: BoxDecoration(
-                        color: AppColors.warningLight,
-                        shape: BoxShape.circle,
-                      ),
+                    CircleAvatar(
+                      radius: 34,
+                      backgroundColor: _verified
+                          ? AppColors.successLight
+                          : AppColors.warningLight,
+                      foregroundColor: _verified
+                          ? AppColors.success
+                          : AppColors.warning,
                       child: Icon(
-                        Icons.access_time_rounded,
-                        size: 52.sp,
-                        color: AppColors.warning,
+                        _verified
+                            ? Icons.verified_outlined
+                            : Icons.access_time_rounded,
+                        size: 36,
                       ),
                     ),
-                    SizedBox(height: 28.h),
-                    Text(
-                      _verified ? 'company_verified'.tr : TKeys.verificationPending.tr,
-                      style: AppTextStyles.heading2,
-                      textAlign: TextAlign.center,
-                    ),
-                    SizedBox(height: 12.h),
-                    Text(
-                      _feedback ?? TKeys.verificationPendingMsg.tr,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textSecondaryLight,
+                    const SizedBox(height: 16),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        _verified
+                            ? 'company_verified'.tr
+                            : TKeys.verificationPending.tr,
+                        style: AppTextStyles.heading2,
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
                     ),
-                    SizedBox(height: 48.h),
+                    const SizedBox(height: 8),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _feedback ?? TKeys.verificationPendingMsg.tr,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textSecondaryLight,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                     AppButton(
                       label: TKeys.checkStatus.tr,
                       isLoading: _checking,
                       onPressed: _checkStatus,
                     ),
-                    SizedBox(height: 16.h),
+                    const SizedBox(height: 12),
                     AppButton(
                       label: TKeys.logout.tr,
                       isOutlined: true,
-                      onPressed: () => SessionManager.logoutEmployer(destination: AppRoutes.login),
+                      onPressed: () => SessionManager.logoutEmployer(
+                        destination: AppRoutes.login,
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),

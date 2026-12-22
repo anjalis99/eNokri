@@ -8,6 +8,7 @@ import '../../repositories/subscription_repository.dart';
 import '../../localization/translation_keys.dart';
 import '../../storage/app_preferences.dart';
 import '../../utils/user_friendly_message.dart';
+import 'subscription_success_dialog.dart';
 
 class SubscriptionController extends BaseController {
   static SubscriptionController get to => Get.find();
@@ -230,74 +231,9 @@ class SubscriptionController extends BaseController {
   void _showSuccessDialog() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Get.dialog(
-        _PlanSuccessDialog(onDone: () => loadData(silent: true)),
+        SubscriptionSuccessDialog(onDone: () => loadData(silent: true)),
         barrierDismissible: false,
       );
     });
-  }
-}
-
-class _PlanSuccessDialog extends StatelessWidget {
-  final VoidCallback onDone;
-  const _PlanSuccessDialog({required this.onDone});
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 8),
-          Container(
-            width: 64,
-            height: 64,
-            decoration: const BoxDecoration(
-              color: Color(0xFFDCFCE7),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.check_rounded,
-              color: Color(0xFF16A34A),
-              size: 36,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            TKeys.planPurchasedTitle.tr,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            TKeys.planPurchasedMessage.tr,
-            style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () {
-                Get.back();
-                onDone();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFD6418),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-              child: Text(
-                TKeys.done.tr,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

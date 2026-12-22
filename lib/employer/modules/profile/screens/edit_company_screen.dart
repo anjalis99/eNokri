@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../repositories/profile_repository.dart';
@@ -12,9 +11,11 @@ import '../../../utils/profile_sync.dart';
 import '../../../utils/image_pick_crop.dart';
 import '../../../utils/form_focus_helper.dart';
 import '../../../widgets/common_button.dart';
+import '../../../widgets/employer_form_layout.dart';
 import '../../../widgets/common_text_field.dart';
 import '../../../localization/translation_keys.dart';
 import '../../../theme/app_colors.dart';
+import '../../../theme/app_sizes.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../utils/app_navigator.dart';
 
@@ -223,264 +224,226 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
   }
 
   void _showLogoPickerSheet() {
-    showModalBottomSheet(
-      context: context,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 12.h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40.w,
-                height: 4.h,
-                margin: EdgeInsets.only(bottom: 12.h),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2.r),
-                ),
-              ),
-              ListTile(
-                leading:
-                    Icon(Icons.camera_alt_outlined, color: AppColors.primary),
-                title: Text(TKeys.camera.tr, style: AppTextStyles.bodySmall),
-                onTap: () => ctrl.pickLogo(ImageSource.camera),
-              ),
-              ListTile(
-                leading: Icon(Icons.photo_library_outlined,
-                    color: AppColors.primary),
-                title: Text(TKeys.gallery.tr, style: AppTextStyles.bodySmall),
-                onTap: () => ctrl.pickLogo(ImageSource.gallery),
-              ),
-            ],
-          ),
-        ),
-      ),
+    showEmployerPhotoSourceSheet(
+      context,
+      cameraLabel: TKeys.camera.tr,
+      galleryLabel: TKeys.gallery.tr,
+      onCamera: () => ctrl.pickLogo(ImageSource.camera),
+      onGallery: () => ctrl.pickLogo(ImageSource.gallery),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-
     return Scaffold(
-      resizeToAvoidBottomInset: true,
-      appBar: AppBar(
-        backgroundColor: AppColors.screenBackground,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new,
-              size: 20.r, color: Colors.black87),
+      appBar: employerFormAppBar(
+        context,
+        TKeys.companyProfile.tr,
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => AppNavigator.back(),
         ),
-        title: Text(TKeys.companyProfile.tr, style: AppTextStyles.heading4),
-        centerTitle: true,
       ),
-      body: Form(
-        key: ctrl.formKey,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(20.w, 20, 20.w, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Company logo ──────────────────────────────
-              Center(
-                child: GestureDetector(
-                  onTap: _showLogoPickerSheet,
-                  child: Stack(
-                    children: [
-                      Obx(() {
-                        final file = ctrl.logoFile;
-                        final url = ctrl.logoUrl.value;
-                        return CircleAvatar(
-                          radius: 44.r,
-                          backgroundColor: Colors.grey.shade200,
-                          backgroundImage: file != null
-                              ? FileImage(file) as ImageProvider
-                              : (url != null && url.isNotEmpty)
-                                  ? NetworkImage(url)
-                                  : null,
-                          child: (file == null &&
-                                  (url == null || url.isEmpty))
-                              ? Icon(Icons.business,
-                                  size: 40.r, color: Colors.grey)
-                              : null,
-                        );
-                      }),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: Colors.white, width: 2),
+      body: EmployerFormWithSave(
+        action: Obx(
+          () => AppButton(
+            label: TKeys.update.tr,
+            isLoading: ctrl.isLoading,
+            onPressed: ctrl.saveCompany,
+          ),
+        ),
+        child: Form(
+          key: ctrl.formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: EmployerFormScroll(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ── Company logo ──────────────────────────────
+                Center(
+                  child: GestureDetector(
+                    onTap: _showLogoPickerSheet,
+                    child: Stack(
+                      children: [
+                        Obx(() {
+                          final file = ctrl.logoFile;
+                          final url = ctrl.logoUrl.value;
+                          return CircleAvatar(
+                            radius: 44,
+                            backgroundColor: Colors.grey.shade200,
+                            backgroundImage: file != null
+                                ? FileImage(file) as ImageProvider
+                                : (url != null && url.isNotEmpty)
+                                ? NetworkImage(url)
+                                : null,
+                            child:
+                                (file == null && (url == null || url.isEmpty))
+                                ? Icon(
+                                    Icons.business,
+                                    size: 40,
+                                    color: Colors.grey,
+                                  )
+                                : null,
+                          );
+                        }),
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            padding: EdgeInsets.all(6),
+                            child: Icon(
+                              Icons.camera_alt,
+                              size: 14,
+                              color: Colors.white,
+                            ),
                           ),
-                          padding: EdgeInsets.all(6.r),
-                          child: Icon(Icons.camera_alt,
-                              size: 14.r, color: Colors.white),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(height: 24.h),
+                SizedBox(height: 24),
 
-              // ── Company Name ──────────────────────────────
-              AppTextField(
-                label: TKeys.companyName.tr,
-                hint: TKeys.companyNameHint.tr,
-                controller: ctrl.nameCtrl,
-                textInputAction: TextInputAction.next,
-                maxLength: 100,
-                validator: Validators.companyName,
-              ),
-              SizedBox(height: 16.h),
+                // ── Company Name ──────────────────────────────
+                AppTextField(
+                  label: TKeys.companyName.tr,
+                  hint: TKeys.companyNameHint.tr,
+                  controller: ctrl.nameCtrl,
+                  textInputAction: TextInputAction.next,
+                  maxLength: 100,
+                  validator: Validators.companyName,
+                ),
+                SizedBox(height: 16),
 
-              // ── Industry Type ─────────────────────────────
-              Obx(() {
-                if (ctrl.industriesLoading.value) {
-                  return _LoadingDropdown(label: TKeys.industryType.tr);
-                }
-                // Only pass value if it exists in the items list
-                final safeValue = ctrl.industries.any(
-                        (e) => e['id'] == ctrl.selectedIndustryId.value)
-                    ? ctrl.selectedIndustryId.value
-                    : null;
-                return _DropdownField<int>(
-                  label: TKeys.industryType.tr,
-                  hint: TKeys.selectIndustry.tr,
-                  value: safeValue,
-                  items: ctrl.industries
-                      .map((e) => DropdownMenuItem<int>(
+                // ── Industry Type ─────────────────────────────
+                Obx(() {
+                  if (ctrl.industriesLoading.value) {
+                    return _LoadingDropdown(label: TKeys.industryType.tr);
+                  }
+                  // Only pass value if it exists in the items list
+                  final safeValue =
+                      ctrl.industries.any(
+                        (e) => e['id'] == ctrl.selectedIndustryId.value,
+                      )
+                      ? ctrl.selectedIndustryId.value
+                      : null;
+                  return _DropdownField<int>(
+                    label: TKeys.industryType.tr,
+                    hint: TKeys.selectIndustry.tr,
+                    value: safeValue,
+                    items: ctrl.industries
+                        .map(
+                          (e) => DropdownMenuItem<int>(
                             value: e['id'] as int,
                             child: Text(
                               (e['name'] as String?) ?? '',
                               style: AppTextStyles.inputText,
                             ),
-                          ))
-                      .toList(),
-                  onChanged: (v) {
-                    ctrl.selectedIndustryId.value = v;
-                    final item = ctrl.industries
-                        .firstWhereOrNull((e) => e['id'] == v);
-                    ctrl.selectedIndustryCategoryName.value =
-                        (item?['name'] as String?) ?? '';
-                    ctrl.formKey.currentState?.validate();
-                  },
-                  validator: (_) => Validators.industryCategoryId(
-                    ctrl.selectedIndustryId.value,
-                  ),
-                );
-              }),
-              SizedBox(height: 16.h),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      ctrl.selectedIndustryId.value = v;
+                      final item = ctrl.industries.firstWhereOrNull(
+                        (e) => e['id'] == v,
+                      );
+                      ctrl.selectedIndustryCategoryName.value =
+                          (item?['name'] as String?) ?? '';
+                      ctrl.formKey.currentState?.validate();
+                    },
+                    validator: (_) => Validators.industryCategoryId(
+                      ctrl.selectedIndustryId.value,
+                    ),
+                  );
+                }),
+                SizedBox(height: 16),
 
-              // ── Contact Number ────────────────────────────
-              AppTextField(
-                label: TKeys.contactNumber.tr,
-                hint: '10-digit number',
-                controller: ctrl.mobileCtrl,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.next,
-                prefixText: '+91  ',
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(10),
-                ],
-                validator: Validators.contactNumber,
-              ),
-              SizedBox(height: 16.h),
+                // ── Contact Number ────────────────────────────
+                AppTextField(
+                  label: TKeys.contactNumber.tr,
+                  hint: '00000 00000',
+                  controller: ctrl.mobileCtrl,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  prefixText: '+91  ',
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(10),
+                  ],
+                  validator: Validators.contactNumber,
+                ),
+                SizedBox(height: 16),
 
-              // ── Email ID ──────────────────────────────────
-              AppTextField(
-                label: TKeys.emailId.tr,
-                hint: TKeys.enterEmailAddress.tr,
-                controller: ctrl.emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                validator: Validators.emailRequired,
-              ),
-              SizedBox(height: 16.h),
+                // ── Email ID ──────────────────────────────────
+                AppTextField(
+                  label: TKeys.emailId.tr,
+                  hint: TKeys.enterEmailAddress.tr,
+                  controller: ctrl.emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  validator: Validators.emailRequired,
+                ),
+                SizedBox(height: 16),
 
-              // ── Company Address ───────────────────────────
-              AppTextField(
-                label: TKeys.companyAddress.tr,
-                hint: TKeys.companyAddressHint.tr,
-                controller: ctrl.addressCtrl,
-                textInputAction: TextInputAction.next,
-                maxLines: 2,
-                maxLength: 250,
-                validator: Validators.companyAddress,
-              ),
-              SizedBox(height: 16.h),
+                // ── Company Address ───────────────────────────
+                AppTextField(
+                  label: TKeys.companyAddress.tr,
+                  hint: TKeys.companyAddressHint.tr,
+                  controller: ctrl.addressCtrl,
+                  textInputAction: TextInputAction.next,
+                  maxLines: 2,
+                  maxLength: 250,
+                  validator: Validators.companyAddress,
+                ),
+                SizedBox(height: 16),
 
-              // ── Company Size ──────────────────────────────
-              AppTextField(
-                label: TKeys.companySize.tr,
-                hint: TKeys.companySizeHint.tr,
-                controller: ctrl.companySizeCtrl,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                maxLength: 50,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-\s]')),
-                ],
-                validator: Validators.companySize,
-              ),
-              SizedBox(height: 16.h),
+                // ── Company Size ──────────────────────────────
+                AppTextField(
+                  label: TKeys.companySize.tr,
+                  hint: TKeys.companySizeHint.tr,
+                  controller: ctrl.companySizeCtrl,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  maxLength: 50,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-\s]')),
+                  ],
+                  validator: Validators.companySize,
+                ),
+                SizedBox(height: 16),
 
-              // ── Description (optional) ────────────────────
-              AppTextField(
-                label:
-                    '${TKeys.companyDescription.tr} (${TKeys.optional.tr})',
-                hint:
-                    '${TKeys.companyDescriptionHint.tr} (${TKeys.optional.tr})',
-                controller: ctrl.descriptionCtrl,
-                textInputAction: TextInputAction.next,
-                maxLines: 4,
-                maxLength: 500,
-                showCounter: true,
-                validator: Validators.companyDescription,
-              ),
-              SizedBox(height: 16.h),
+                // ── Description (optional) ────────────────────
+                AppTextField(
+                  label:
+                      '${TKeys.companyDescription.tr} (${TKeys.optional.tr})',
+                  hint:
+                      '${TKeys.companyDescriptionHint.tr} (${TKeys.optional.tr})',
+                  controller: ctrl.descriptionCtrl,
+                  textInputAction: TextInputAction.next,
+                  maxLines: 4,
+                  maxLength: 500,
+                  showCounter: true,
+                  validator: Validators.companyDescription,
+                ),
+                SizedBox(height: 16),
 
-              // ── Company Website (optional) ─────────────────
-              AppTextField(
-                label: TKeys.companyWebsiteOptional.tr,
-                hint: TKeys.companyWebsiteHint.tr,
-                controller: ctrl.websiteCtrl,
-                keyboardType: TextInputType.url,
-                textInputAction: TextInputAction.done,
-                maxLength: 200,
-                validator: Validators.url,
-              ),
-            ],
-          ),
-        ),
-      ),
-      // Sticky footer — respects gesture/nav bar on all devices.
-      bottomNavigationBar: Material(
-        color: Colors.white,
-        elevation: 0,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20.w,
-            12,
-            20.w,
-            12 + bottomInset,
-          ),
-          child: Obx(
-            () => AppButton(
-              label: TKeys.update.tr,
-              isLoading: ctrl.isLoading,
-              onPressed: ctrl.saveCompany,
+                // ── Company Website (optional) ─────────────────
+                AppTextField(
+                  label: TKeys.companyWebsiteOptional.tr,
+                  hint: TKeys.companyWebsiteHint.tr,
+                  controller: ctrl.websiteCtrl,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.done,
+                  maxLength: 200,
+                  validator: Validators.url,
+                ),
+              ],
             ),
           ),
         ),
@@ -489,7 +452,6 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
   }
 }
 
-// ─── Loading placeholder matching AppTextField style ───────────────
 class _LoadingDropdown extends StatelessWidget {
   final String label;
   const _LoadingDropdown({required this.label});
@@ -508,18 +470,16 @@ class _LoadingDropdown extends StatelessWidget {
                 : AppColors.textSecondaryDark,
           ),
         ),
-        SizedBox(height: 6.h),
+        const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: null,
           items: const [],
           onChanged: null,
-          decoration: InputDecoration(
-            hintText: TKeys.loading.tr,
+          decoration: _industryDecoration(TKeys.loading.tr).copyWith(
             suffixIcon: Padding(
-              padding: EdgeInsets.all(14.r),
+              padding: EdgeInsets.all(14),
               child: SizedBox(
-                width: 16.r,
-                height: 16.r,
+                width: 16,
+                height: 16,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation(AppColors.primary),
@@ -565,13 +525,14 @@ class _DropdownField<T> extends StatelessWidget {
                 : AppColors.textSecondaryDark,
           ),
         ),
-        SizedBox(height: 6.h),
+        const SizedBox(height: 8),
         DropdownButtonFormField<T>(
-          value: value,
+          initialValue: value,
           items: items,
           onChanged: onChanged,
           validator: validator,
           isExpanded: true,
+          itemHeight: null,
           icon: Icon(
             Icons.keyboard_arrow_down_rounded,
             color: theme.brightness == Brightness.light
@@ -583,10 +544,32 @@ class _DropdownField<T> extends StatelessWidget {
                 ? AppColors.textPrimaryLight
                 : AppColors.textPrimaryDark,
           ),
-          decoration: InputDecoration(hintText: hint),
+          decoration: _industryDecoration(hint),
         ),
       ],
     );
   }
 }
 
+InputDecoration _industryDecoration(String hint) {
+  OutlineInputBorder border(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
+    borderSide: BorderSide(color: color),
+  );
+
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: AppTextStyles.inputHint.copyWith(color: AppColors.textHintLight),
+    errorStyle: AppTextStyles.inputError.copyWith(color: AppColors.error),
+    errorMaxLines: 3,
+    filled: true,
+    fillColor: AppColors.cardLight,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    border: border(AppColors.borderLight),
+    enabledBorder: border(AppColors.borderLight),
+    disabledBorder: border(AppColors.borderLight),
+    focusedBorder: border(AppColors.secondary),
+    errorBorder: border(AppColors.error),
+    focusedErrorBorder: border(AppColors.error),
+  );
+}

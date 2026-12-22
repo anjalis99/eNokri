@@ -24,33 +24,40 @@ class WelcomeView extends StatelessWidget {
         SystemNavigator.pop();
       },
       child: Scaffold(
-        body: Column(
-          children: [
-            SizedBox(height: padding.top + 16),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: hPad * 0.5),
-              child: const BrandWordmark(),
-            ),
-            SizedBox(height: size.height * 0.012),
-            // Full-bleed illustration — no side inset on any device.
-            SizedBox(
-              width: size.width,
-              height: imageHeight,
-              child: Image.asset(
-                AppAssets.welcomeVillage,
-                width: size.width,
-                height: imageHeight,
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-                filterQuality: FilterQuality.high,
+        body: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  SizedBox(height: padding.top + 16),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: hPad * 0.5),
+                    child: const BrandWordmark(),
+                  ),
+                  SizedBox(height: size.height * 0.012),
+                  // Full-bleed illustration — no side inset on any device.
+                  SizedBox(
+                    width: size.width,
+                    height: imageHeight,
+                    child: Image.asset(
+                      AppAssets.welcomeVillage,
+                      width: size.width,
+                      height: imageHeight,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      filterQuality: FilterQuality.high,
+                    ),
+                  ),
+                ],
               ),
             ),
-            Expanded(
+            SliverFillRemaining(
+              hasScrollBody: false,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
-                  hPad,
+                  hPad + padding.left,
                   16,
-                  hPad,
+                  hPad + padding.right,
                   16 + padding.bottom,
                 ),
                 child: Column(
@@ -79,10 +86,10 @@ class WelcomeView extends StatelessWidget {
                       title: 'welcome_employer_title'.tr,
                       subtitle: 'welcome_employer_subtitle'.tr,
                     ),
+                    const SizedBox(height: 16),
                     const Spacer(),
                     SizedBox(
                       width: double.infinity,
-                      height: 54,
                       child: ElevatedButton(
                         onPressed: () {
                           Get.toNamed(Routes.accountSelection);
@@ -90,6 +97,11 @@ class WelcomeView extends StatelessWidget {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.orange,
                           foregroundColor: Colors.white,
+                          minimumSize: const Size.fromHeight(54),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -97,6 +109,7 @@ class WelcomeView extends StatelessWidget {
                         ),
                         child: Text(
                           'welcome_get_started'.tr,
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 17,
@@ -137,10 +150,7 @@ class _AudienceRow extends StatelessWidget {
         Container(
           width: 46,
           height: 46,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           child: Icon(icon, color: Colors.white, size: 24),
         ),
         const SizedBox(width: 14),

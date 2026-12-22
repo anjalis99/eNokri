@@ -110,6 +110,8 @@ class TKeys {
   static const String audienceNonprofessional = 'audience_nonprofessional';
   static const String audienceBoth = 'audience_both';
   static const String openings = 'openings';
+  static const String increaseOpenings = 'increase_openings';
+  static const String decreaseOpenings = 'decrease_openings';
   static const String postJob = 'post_job';
   static const String jobActive = 'job_active';
   static const String jobPaused = 'job_paused';
@@ -543,6 +545,8 @@ class TKeys {
   static const String unlockPremiumFeatures = 'unlock_premium_features';
   static const String activePlan = 'active_plan';
   static const String noActivePlan = 'no_active_plan';
+  static const String noSubscriptionPlans = 'no_subscription_plans';
+  static const String staticPageEmpty = 'static_page_empty';
   static const String subscribeToPostJobs = 'subscribe_to_post_jobs';
   static const String jobPostsLabel = 'job_posts_label';
   static const String resumeViewsLabel = 'resume_views_label';

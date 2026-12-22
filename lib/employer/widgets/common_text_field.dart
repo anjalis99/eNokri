@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_sizes.dart';
 import '../theme/app_text_styles.dart';
 
 class AppTextField extends StatelessWidget {
@@ -64,13 +64,16 @@ class AppTextField extends StatelessWidget {
             color: theme.brightness == Brightness.light
                 ? AppColors.textPrimaryLight
                 : AppColors.textSecondaryDark,
-            fontWeight: FontWeight.w600,
           ),
         ),
-        SizedBox(height: 6.h),
+        const SizedBox(height: 8),
         TextFormField(
           controller: controller,
           validator: validator,
+          errorBuilder: (context, message) => Text(
+            message,
+            style: AppTextStyles.inputError.copyWith(color: AppColors.error),
+          ),
           keyboardType: keyboardType,
           textInputAction: textInputAction,
           obscureText: obscureText,
@@ -90,7 +93,7 @@ class AppTextField extends StatelessWidget {
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppTextStyles.inputText.copyWith(
+            hintStyle: AppTextStyles.inputHint.copyWith(
               color: AppColors.textHintLight,
             ),
             prefixText: prefixText,
@@ -103,18 +106,12 @@ class AppTextField extends StatelessWidget {
             suffixIcon: suffixIcon,
             prefixIconConstraints: prefixIconConstraints,
             counterText: showCounter ? null : '',
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: 14.w,
-              vertical: 14.h,
-            ),
+            contentPadding: const EdgeInsets.all(16),
             border: _fieldBorder(),
             enabledBorder: _fieldBorder(),
             // Keep disabled fields visually aligned with enabled ones.
             disabledBorder: _fieldBorder(),
-            focusedBorder: _fieldBorder(
-              color: AppColors.secondary,
-              width: 1.5,
-            ),
+            focusedBorder: _fieldBorder(color: AppColors.secondary, width: 1.5),
             errorBorder: _fieldBorder(color: AppColors.error),
             focusedErrorBorder: _fieldBorder(
               color: AppColors.error,
@@ -133,7 +130,7 @@ class AppTextField extends StatelessWidget {
     double width = 1,
   }) {
     return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10.r),
+      borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
       borderSide: BorderSide(color: color, width: width),
     );
   }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+
 import '../localization/translation_keys.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
@@ -23,66 +23,15 @@ class EmptyStateWidget extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final content = Padding(
-          padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 72.w,
-                height: 72.w,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 36.sp, color: AppColors.primary),
-              ),
-              SizedBox(height: 16.h),
-              if (title != null) ...[
-                Text(
-                  title!,
-                  style: AppTextStyles.heading3,
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 6.h),
-              ],
-              Text(
-                message,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              if (buttonLabel != null && onButtonPressed != null) ...[
-                SizedBox(height: 20.h),
-                AppButton(
-                  label: buttonLabel!,
-                  onPressed: onButtonPressed,
-                  width: 200.w,
-                ),
-              ],
-            ],
-          ),
-        );
-
-        // Tight parents (tabs / nested scroll) used to overflow the Column.
-        if (constraints.maxHeight.isFinite && constraints.maxHeight < 280) {
-          return Center(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: content,
-            ),
-          );
-        }
-
-        return Center(child: content);
-      },
-    );
-  }
+  Widget build(BuildContext context) => _InlineState(
+    title: title,
+    message: message,
+    icon: icon,
+    iconColor: AppColors.primary,
+    iconBackground: AppColors.primaryLight,
+    buttonLabel: buttonLabel,
+    onPressed: onButtonPressed,
+  );
 }
 
 class AppErrorWidget extends StatelessWidget {
@@ -92,127 +41,101 @@ class AppErrorWidget extends StatelessWidget {
   const AppErrorWidget({super.key, required this.message, this.onRetry});
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final content = Padding(
-          padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 72.w,
-                height: 72.w,
-                decoration: BoxDecoration(
-                  color: AppColors.errorLight,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.error_outline_rounded,
-                  size: 36.sp,
-                  color: AppColors.error,
-                ),
-              ),
-              SizedBox(height: 16.h),
-              Text(
-                TKeys.oops.tr,
-                style: AppTextStyles.heading3,
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 6.h),
-              Text(
-                message,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              if (onRetry != null) ...[
-                SizedBox(height: 20.h),
-                AppButton(
-                  label: TKeys.retry.tr,
-                  onPressed: onRetry,
-                  width: 160.w,
-                ),
-              ],
-            ],
-          ),
-        );
-
-        if (constraints.maxHeight.isFinite && constraints.maxHeight < 280) {
-          return Center(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: content,
-            ),
-          );
-        }
-
-        return Center(child: content);
-      },
-    );
-  }
+  Widget build(BuildContext context) => _InlineState(
+    title: TKeys.oops.tr,
+    message: message,
+    icon: Icons.error_outline_rounded,
+    iconColor: AppColors.error,
+    iconBackground: AppColors.errorLight,
+    buttonLabel: TKeys.retry.tr,
+    onPressed: onRetry,
+  );
 }
 
-/// Inline empty-state variant. Global overlay uses [NoInternetScreen].
+/// Inline offline state. The app-wide overlay has its own entry point.
 class NoInternetWidget extends StatelessWidget {
   final VoidCallback? onRetry;
 
   const NoInternetWidget({super.key, this.onRetry});
 
   @override
+  Widget build(BuildContext context) => _InlineState(
+    title: TKeys.noInternetConnection.tr,
+    message: TKeys.noInternetMsg.tr,
+    icon: Icons.wifi_off_rounded,
+    iconColor: AppColors.textHintLight,
+    buttonLabel: TKeys.retry.tr,
+    onPressed: onRetry,
+  );
+}
+
+class _InlineState extends StatelessWidget {
+  final String? title;
+  final String message;
+  final IconData icon;
+  final Color iconColor;
+  final Color? iconBackground;
+  final String? buttonLabel;
+  final VoidCallback? onPressed;
+
+  const _InlineState({
+    required this.title,
+    required this.message,
+    required this.icon,
+    required this.iconColor,
+    this.iconBackground,
+    this.buttonLabel,
+    this.onPressed,
+  });
+
+  @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final content = Padding(
-          padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.wifi_off_rounded,
-                size: 56.sp,
-                color: AppColors.textHintLight,
-              ),
-              SizedBox(height: 16.h),
-              Text(
-                TKeys.noInternetConnection.tr,
-                style: AppTextStyles.heading3,
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: 6.h),
-              Text(
-                TKeys.noInternetMsg.tr,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              if (onRetry != null) ...[
-                SizedBox(height: 20.h),
-                AppButton(
-                  label: TKeys.retry.tr,
-                  onPressed: onRetry,
-                  width: 160.w,
-                ),
-              ],
-            ],
-          ),
-        );
-
-        if (constraints.maxHeight.isFinite && constraints.maxHeight < 280) {
-          return Center(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: content,
+    final content = Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: iconBackground,
+              shape: BoxShape.circle,
             ),
-          );
-        }
-
-        return Center(child: content);
-      },
+            alignment: Alignment.center,
+            child: Icon(icon, size: 40, color: iconColor),
+          ),
+          const SizedBox(height: 20),
+          if (title != null) ...[
+            Text(
+              title!,
+              style: AppTextStyles.emptyStateTitle.copyWith(
+                color: AppColors.textPrimaryLight,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text(
+            message,
+            style: AppTextStyles.emptyStateMessage.copyWith(
+              color: AppColors.textSecondaryLight,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          if (buttonLabel != null && onPressed != null) ...[
+            const SizedBox(height: 24),
+            AppButton(label: buttonLabel!, onPressed: onPressed, width: 220),
+          ],
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => Center(
+        child: constraints.hasBoundedHeight
+            ? SingleChildScrollView(primary: false, child: content)
+            : content,
+      ),
     );
   }
 }

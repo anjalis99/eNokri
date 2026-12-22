@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../utils/app_navigator.dart';
 
@@ -10,20 +9,15 @@ class AppBackButton extends StatelessWidget {
   final double? size;
   final dynamic result;
 
-  const AppBackButton({
-    super.key,
-    this.color,
-    this.size,
-    this.result,
-  });
+  const AppBackButton({super.key, this.color, this.size, this.result});
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: 'Back',
+      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
       icon: Icon(
         Icons.arrow_back_ios_new_rounded,
-        size: size ?? 20.sp,
+        size: size ?? 20,
         color: color,
       ),
       onPressed: () {

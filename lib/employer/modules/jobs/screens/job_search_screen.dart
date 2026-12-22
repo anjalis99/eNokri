@@ -13,6 +13,11 @@ import '../../../repositories/location_repository.dart';
 import '../../../repositories/user_requirement_repository.dart';
 import '../../../routes/app_routes.dart';
 import '../../../theme/app_colors.dart';
+import '../../../theme/app_sizes.dart';
+import '../../../widgets/empty_state_widget.dart';
+import '../../../widgets/list_search_bar.dart';
+import '../widgets/job_card_elements.dart';
+import '../../../widgets/employer_picker_body.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../utils/app_navigator.dart';
 import '../../../../shared/card_status_row.dart';
@@ -48,10 +53,8 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
   @override
   void initState() {
     super.initState();
-    _focusNode.addListener(() {
-      if (mounted) setState(() {});
-    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _focusNode.requestFocus();
       _preloadCities();
     });
@@ -94,10 +97,7 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
       return;
     }
     setState(() => _isLoading = true);
-    _debounce = Timer(
-      const Duration(milliseconds: 450),
-      () => _search(query),
-    );
+    _debounce = Timer(const Duration(milliseconds: 450), () => _search(query));
   }
 
   Future<void> _search(String query) async {
@@ -146,17 +146,15 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
       if (!mounted || token != _searchToken) return;
 
       final q = query.toLowerCase();
-      var jobs = <JobModel>[
-        ...activeRes.data,
-        ...inactiveRes.data,
-      ];
+      var jobs = <JobModel>[...activeRes.data, ...inactiveRes.data];
       var requests = List<UserRequirementModel>.from(requestsRes.data);
 
       // Local refine for keyword + city (covers API that ignores city/search)
       if (q.isNotEmpty || cityId != null) {
         jobs = jobs.where((j) => _matchesJob(j, q, cityId)).toList();
-        requests =
-            requests.where((r) => _matchesRequest(r, q, cityId)).toList();
+        requests = requests
+            .where((r) => _matchesRequest(r, q, cityId))
+            .toList();
       }
 
       // Fallback: fetch without search and filter locally
@@ -185,8 +183,9 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
             perPage: 50,
           );
           if (!mounted || token != _searchToken) return;
-          requests =
-              allReqs.data.where((r) => _matchesRequest(r, q, cityId)).toList();
+          requests = allReqs.data
+              .where((r) => _matchesRequest(r, q, cityId))
+              .toList();
         } catch (_) {}
       }
 
@@ -238,17 +237,16 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
   bool _matchesJob(JobModel job, String q, int? cityId) {
     if (cityId != null) {
       final sameId = job.cityId == cityId;
-      final sameName = _selectedCityName != null &&
+      final sameName =
+          _selectedCityName != null &&
           (job.city ?? '').toLowerCase().trim() ==
               _selectedCityName!.toLowerCase().trim();
-      final inLocation = _selectedCityName != null &&
-          [
-            job.locationDisplay ?? '',
-            job.location ?? '',
-            job.city ?? '',
-          ].join(' ').toLowerCase().contains(
-                _selectedCityName!.toLowerCase().trim(),
-              );
+      final inLocation =
+          _selectedCityName != null &&
+          [job.locationDisplay ?? '', job.location ?? '', job.city ?? '']
+              .join(' ')
+              .toLowerCase()
+              .contains(_selectedCityName!.toLowerCase().trim());
       if (!sameId && !sameName && !inLocation) return false;
     }
     if (q.isEmpty) return true;
@@ -275,17 +273,16 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
   bool _matchesRequest(UserRequirementModel r, String q, int? cityId) {
     if (cityId != null) {
       final sameId = r.cityId == cityId;
-      final sameName = _selectedCityName != null &&
+      final sameName =
+          _selectedCityName != null &&
           (r.cityName ?? '').toLowerCase().trim() ==
               _selectedCityName!.toLowerCase().trim();
-      final inLocation = _selectedCityName != null &&
-          [
-            r.locationDisplay,
-            r.locationLabel ?? '',
-            r.cityName ?? '',
-          ].join(' ').toLowerCase().contains(
-                _selectedCityName!.toLowerCase().trim(),
-              );
+      final inLocation =
+          _selectedCityName != null &&
+          [r.locationDisplay, r.locationLabel ?? '', r.cityName ?? '']
+              .join(' ')
+              .toLowerCase()
+              .contains(_selectedCityName!.toLowerCase().trim());
       if (!sameId && !sameName && !inLocation) return false;
     }
     if (q.isEmpty) return true;
@@ -317,14 +314,14 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
     final picked = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
-      builder: (ctx) => _CitySearchSheet(
-        cities: _cities,
-        selectedCityId: _selectedCityId,
-      ),
+      builder: (ctx) =>
+          _CitySearchSheet(cities: _cities, selectedCityId: _selectedCityId),
     );
 
     if (!mounted || picked == null) return;
@@ -345,145 +342,82 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scaledInput = MediaQuery.textScalerOf(context).scale(15);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        toolbarHeight: (scaledInput * 1.3 + 32).clamp(
+          kToolbarHeight,
+          double.infinity,
+        ),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leadingWidth: 44.w,
-        leading: GestureDetector(
-          onTap: () => AppNavigator.back(),
-          child: Padding(
-            padding: EdgeInsets.only(left: 12.w),
-            child: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 20.sp,
-              color: AppColors.textPrimaryLight,
-            ),
-          ),
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => AppNavigator.back(),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
         ),
         titleSpacing: 0,
-        title: Container(
-          height: 42.h,
-          margin: EdgeInsets.only(right: 4.w),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.surfaceDark : Colors.white,
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: _focusNode.hasFocus
-                  ? AppColors.primary
-                  : AppColors.borderLight,
-              width: _focusNode.hasFocus ? 1.5 : 1,
-            ),
-          ),
-          alignment: Alignment.centerLeft,
-          child: TextField(
+        title: Padding(
+          padding: const EdgeInsetsDirectional.only(end: AppSizes.homeGutter),
+          child: ListSearchBar(
             controller: _searchController,
             focusNode: _focusNode,
-            onChanged: (v) {
-              setState(() {});
-              _onChanged(v);
-            },
-            style: AppTextStyles.inputText.copyWith(
-              letterSpacing: 0.4,
-              height: 1.3,
-              color: AppColors.textPrimaryLight,
-            ),
-            cursorColor: AppColors.primary,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (v) {
+            hint: TKeys.searchJobsOrCityHint.tr,
+            onChanged: _onChanged,
+            onSubmitted: (value) {
               _debounce?.cancel();
-              _search(v.trim());
+              _search(value.trim());
             },
-            decoration: InputDecoration(
-              isDense: true,
-              filled: false,
-              hintText: TKeys.searchJobsOrCityHint.tr,
-              hintStyle: AppTextStyles.inputHint.copyWith(
-                color: AppColors.textHintLight,
-                letterSpacing: 0.2,
-              ),
-              prefixIcon: Icon(
-                Icons.search_rounded,
-                size: 20.sp,
-                color: AppColors.primary,
-              ),
-              prefixIconConstraints: BoxConstraints(
-                minWidth: 40.w,
-                minHeight: 40.h,
-              ),
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              disabledBorder: InputBorder.none,
-              errorBorder: InputBorder.none,
-              focusedErrorBorder: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 8.w,
-                vertical: 10.h,
-              ),
-            ),
+            onClear: () {
+              _searchController.clear();
+              _activeQuery = '';
+              _onChanged('');
+              setState(() {});
+            },
           ),
         ),
-        actions: [
-          AnimatedOpacity(
-            opacity: _searchController.text.isNotEmpty ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 200),
-            child: IconButton(
-              icon: Icon(
-                Icons.close_rounded,
-                size: 20.sp,
-                color: AppColors.textSecondaryLight,
-              ),
-              onPressed: () {
-                _searchController.clear();
-                _activeQuery = '';
-                _onChanged('');
-                setState(() {});
-              },
-            ),
-          ),
-        ],
       ),
-      body: Column(
-        children: [
-          _CityFilterBar(
-            cityName: _selectedCityName,
-            isLoading: _citiesLoading,
-            onTap: _openCityPicker,
-            onClear: () {
-              setState(() {
-                _selectedCityId = null;
-                _selectedCityName = null;
-              });
-              _onChanged(_searchController.text);
-            },
-          ),
-          if (_activeQuery.trim().isNotEmpty)
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _activeQuery.trim(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.textPrimaryLight,
-                    fontWeight: FontWeight.w600,
+      body: SafeArea(
+        top: false,
+        child: JobContentWidth(
+          child: Column(
+            children: [
+              _CityFilterBar(
+                cityName: _selectedCityName,
+                isLoading: _citiesLoading,
+                onTap: _openCityPicker,
+                onClear: () {
+                  setState(() {
+                    _selectedCityId = null;
+                    _selectedCityName = null;
+                  });
+                  _onChanged(_searchController.text);
+                },
+              ),
+              if (_activeQuery.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      _activeQuery.trim(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.heading4,
+                    ),
                   ),
                 ),
-              ),
-            ),
-          Expanded(child: _buildBody(isDark)),
-        ],
+              Expanded(child: _buildBody()),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildBody(bool isDark) {
+  Widget _buildBody() {
     if (_isLoading) {
       return ListView.separated(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
@@ -494,78 +428,18 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
     }
 
     if (!_hasSearched) {
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 32.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 72.w,
-                height: 72.w,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.travel_explore_rounded,
-                  size: 36.sp,
-                  color: AppColors.primary,
-                ),
-              ),
-              SizedBox(height: 14.h),
-              Text(
-                TKeys.searchJobsOrCityHint.tr,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: AppColors.textPrimaryLight,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              SizedBox(height: 6.h),
-              Text(
-                TKeys.searchByCity.tr,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
-              ),
-            ],
-          ),
-        ),
+      return EmptyStateWidget(
+        icon: Icons.travel_explore_rounded,
+        title: TKeys.searchJobsOrCityHint.tr,
+        message: TKeys.searchByCity.tr,
       );
     }
 
     if (_results.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 32.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.search_off_rounded,
-                size: 64.sp,
-                color: AppColors.textHintLight,
-              ),
-              SizedBox(height: 12.h),
-              Text(
-                TKeys.noSearchResults.tr,
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: AppColors.textPrimaryLight,
-                ),
-              ),
-              SizedBox(height: 4.h),
-              Text(
-                TKeys.tryDifferentKeywordOrCity.tr,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondaryLight,
-                ),
-              ),
-            ],
-          ),
-        ),
+      return EmptyStateWidget(
+        icon: Icons.search_off_rounded,
+        title: TKeys.noSearchResults.tr,
+        message: TKeys.tryDifferentKeywordOrCity.tr,
       );
     }
 
@@ -576,10 +450,7 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
       padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
       children: [
         if (jobs.isNotEmpty) ...[
-          _SectionHeader(
-            title: TKeys.jobsSection.tr,
-            count: jobs.length,
-          ),
+          _SectionHeader(title: TKeys.jobsSection.tr, count: jobs.length),
           SizedBox(height: 8.h),
           ...jobs.map(
             (hit) => Padding(
@@ -590,10 +461,7 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
         ],
         if (requests.isNotEmpty) ...[
           if (jobs.isNotEmpty) SizedBox(height: 6.h),
-          _SectionHeader(
-            title: TKeys.jobRequests.tr,
-            count: requests.length,
-          ),
+          _SectionHeader(title: TKeys.jobRequests.tr, count: requests.length),
           SizedBox(height: 8.h),
           ...requests.map(
             (hit) => Padding(
@@ -601,10 +469,7 @@ class _JobSearchScreenState extends State<JobSearchScreen> {
               child: GestureDetector(
                 onTap: () => Get.toNamed(
                   AppRoutes.jobRequestDetail,
-                  arguments: {
-                    'id': hit.request.id,
-                    'preview': hit.request,
-                  },
+                  arguments: {'id': hit.request.id, 'preview': hit.request},
                 ),
                 child: JobRequestCardWidget(request: hit.request),
               ),
@@ -635,88 +500,53 @@ class _CityFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = cityName != null && cityName!.isNotEmpty;
     return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 8.h),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Row(
         children: [
           Flexible(
-            child: GestureDetector(
-              onTap: onTap,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.primary.withValues(alpha: 0.12)
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(22.r),
-                  border: Border.all(
-                    color: selected ? AppColors.primary : AppColors.borderLight,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: selected
+                    ? AppColors.secondary
+                    : AppColors.textPrimaryLight,
+                backgroundColor: selected
+                    ? AppColors.secondary.withValues(alpha: 0.08)
+                    : AppColors.cardLight,
+                side: const BorderSide(color: AppColors.borderLight),
+                minimumSize: const Size(0, AppSizes.touchTarget),
+                textStyle: AppTextStyles.bodyMedium,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
+              onPressed: onTap,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.location_on_outlined, size: 18),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(selected ? cityName! : TKeys.allCities.tr),
                   ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.location_on_rounded,
-                      size: 16.sp,
-                      color: selected
-                          ? AppColors.primary
-                          : AppColors.textSecondaryLight,
-                    ),
-                    SizedBox(width: 6.w),
-                    Flexible(
-                      child: Text(
-                        selected ? cityName! : TKeys.allCities.tr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: selected
-                              ? AppColors.primary
-                              : AppColors.textSecondaryLight,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (isLoading) ...[
-                      SizedBox(width: 8.w),
-                      SizedBox(
-                        width: 12.w,
-                        height: 12.w,
-                        child: const CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    ] else ...[
-                      SizedBox(width: 4.w),
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 18.sp,
-                        color: selected
-                            ? AppColors.primary
-                            : AppColors.textHintLight,
-                      ),
-                    ],
-                  ],
-                ),
+                  const SizedBox(width: 6),
+                  if (isLoading)
+                    const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else
+                    const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+                ],
               ),
             ),
           ),
           if (selected) ...[
-            SizedBox(width: 8.w),
-            GestureDetector(
-              onTap: onClear,
-              child: Container(
-                width: 32.w,
-                height: 32.w,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.borderLight),
-                ),
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 16.sp,
-                  color: AppColors.textSecondaryLight,
-                ),
-              ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: TKeys.clear.tr,
+              onPressed: onClear,
+              icon: const Icon(Icons.close_rounded, size: 20),
             ),
           ],
         ],
@@ -762,10 +592,7 @@ class _CitySearchSheet extends StatefulWidget {
   final List<Map<String, dynamic>> cities;
   final int? selectedCityId;
 
-  const _CitySearchSheet({
-    required this.cities,
-    this.selectedCityId,
-  });
+  const _CitySearchSheet({required this.cities, this.selectedCityId});
 
   @override
   State<_CitySearchSheet> createState() => _CitySearchSheetState();
@@ -804,137 +631,62 @@ class _CitySearchSheetState extends State<_CitySearchSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottom),
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height * 0.72,
-        child: Column(
-          children: [
-            SizedBox(height: 10.h),
-            Container(
-              width: 40.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: AppColors.borderLight,
-                borderRadius: BorderRadius.circular(4.r),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 8.h),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      TKeys.selectCityTitle.tr,
-                      style: AppTextStyles.heading4.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, {
-                      '__clear': true,
-                    }),
-                    child: Text(
-                      TKeys.allCities.tr,
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
-              child: TextField(
-                controller: _ctrl,
-                onChanged: _filter,
-                autofocus: true,
-                decoration: InputDecoration(
-                  hintText: TKeys.searchPlaceholder.tr,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  filled: true,
-                  fillColor: AppColors.surfaceLight,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                    borderSide: BorderSide(color: AppColors.borderLight),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                    borderSide: BorderSide(color: AppColors.borderLight),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                    borderSide: BorderSide(color: AppColors.primary, width: 1.5),
-                  ),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12.w,
-                    vertical: 10.h,
-                  ),
+    return EmployerPickerBody(
+      title: TKeys.selectCityTitle.tr,
+      action: TextButton(
+        onPressed: () => Navigator.pop(context, {'__clear': true}),
+        child: Text(TKeys.allCities.tr, textAlign: TextAlign.center),
+      ),
+      search: TextField(
+        controller: _ctrl,
+        onChanged: _filter,
+        autofocus: true,
+        style: AppTextStyles.inputText,
+        decoration: employerPickerSearchDecoration(TKeys.searchPlaceholder.tr),
+      ),
+      results: _filtered.isEmpty
+          ? SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  TKeys.noSearchResults.tr,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodyMedium,
                 ),
               ),
+            )
+          : SliverList.separated(
+              itemCount: _filtered.length,
+              separatorBuilder: (_, _) =>
+                  const Divider(height: 1, color: AppColors.borderLight),
+              itemBuilder: (_, index) {
+                final city = _filtered[index];
+                final id = city['id'];
+                final cityId = id is int ? id : int.tryParse('$id');
+                final name = (city['name'] as String? ?? '').trim();
+                final selected =
+                    cityId != null && cityId == widget.selectedCityId;
+                return ListTile(
+                  selected: selected,
+                  minTileHeight: AppSizes.touchTarget,
+                  onTap: () => Navigator.pop(context, city),
+                  leading: Icon(
+                    Icons.location_city_rounded,
+                    color: selected
+                        ? AppColors.secondary
+                        : AppColors.textSecondaryLight,
+                  ),
+                  title: Text(name, style: AppTextStyles.bodyMedium),
+                  trailing: selected
+                      ? const Icon(
+                          Icons.check_circle_outlined,
+                          color: AppColors.secondary,
+                          size: 20,
+                        )
+                      : null,
+                );
+              },
             ),
-            SizedBox(height: 8.h),
-            Expanded(
-              child: _filtered.isEmpty
-                  ? Center(
-                      child: Text(
-                        TKeys.noSearchResults.tr,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondaryLight,
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: EdgeInsets.fromLTRB(8.w, 0, 8.w, 16.h),
-                      itemCount: _filtered.length,
-                      separatorBuilder: (_, __) => Divider(
-                        height: 1,
-                        color: AppColors.dividerLight,
-                      ),
-                      itemBuilder: (_, i) {
-                        final city = _filtered[i];
-                        final id = city['id'];
-                        final cityId =
-                            id is int ? id : int.tryParse('$id');
-                        final name = (city['name'] as String? ?? '').trim();
-                        final selected = cityId != null &&
-                            cityId == widget.selectedCityId;
-                        return ListTile(
-                          onTap: () => Navigator.pop(context, city),
-                          leading: Icon(
-                            Icons.location_city_rounded,
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.textSecondaryLight,
-                          ),
-                          title: Text(
-                            name,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              fontWeight:
-                                  selected ? FontWeight.w700 : FontWeight.w500,
-                              color: selected
-                                  ? AppColors.primary
-                                  : AppColors.textPrimaryLight,
-                            ),
-                          ),
-                          trailing: selected
-                              ? Icon(
-                                  Icons.check_circle_rounded,
-                                  color: AppColors.primary,
-                                  size: 20.sp,
-                                )
-                              : null,
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -957,109 +709,70 @@ class _JobTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final location = (job.locationDisplay ??
-            job.location ??
-            job.city ??
-            '')
+    final location = (job.locationDisplay ?? job.location ?? job.city ?? '')
         .trim();
-    return GestureDetector(
-      onTap: () => Get.toNamed(
-        AppRoutes.jobDetail,
-        arguments: {
-          'jobId': job.id,
-          'preview': job.toDetailPreview(),
-        },
-      ),
-      child: Container(
-        padding: EdgeInsets.all(14.w),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDark : Colors.white,
-          borderRadius: BorderRadius.circular(12.r),
-          boxShadow: AppColors.cardShadow,
+    return JobCardSurface(
+      child: InkWell(
+        onTap: () => Get.toNamed(
+          AppRoutes.jobDetail,
+          arguments: {'jobId': job.id, 'preview': job.toDetailPreview()},
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            CardStatusRow(
+              sizeStatusToContent: true,
+              content: JobTitleWithPipelineCounts.fromJob(
+                job,
+                title: Text(job.title, style: AppTextStyles.cardTitle),
+              ),
+              status: JobCardTag(
+                label: job.isActive ? TKeys.jobActive.tr : TKeys.jobInactive.tr,
+                accent: job.isActive
+                    ? AppColors.activeStatus
+                    : AppColors.inactiveStatus,
+              ),
+            ),
+            const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(8.r),
+                  borderRadius: BorderRadius.circular(10),
                   child: job.companyLogo != null && job.companyLogo!.isNotEmpty
                       ? CachedNetworkImage(
                           imageUrl: job.companyLogo!,
-                          width: 44.w,
-                          height: 44.w,
+                          width: 44,
+                          height: 44,
                           fit: BoxFit.cover,
                           errorWidget: (_, __, ___) =>
                               _LogoFallback(name: job.companyName ?? job.title),
                         )
                       : _LogoFallback(name: job.companyName ?? job.title),
                 ),
-                SizedBox(width: 12.w),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CardStatusRow(
-                        content: JobTitleWithPipelineCounts.fromJob(
-                          job,
-                          title: Text(
-                            job.title,
-                            style: AppTextStyles.labelLarge.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        status: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 10.w,
-                            vertical: 4.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: job.isActive
-                                ? AppColors.activeStatus
-                                : AppColors.inactiveStatus,
-                            borderRadius: BorderRadius.circular(20.r),
-                          ),
-                          child: Text(
-                            job.isActive ? TKeys.jobActive.tr : TKeys.jobInactive.tr,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.labelSmall.copyWith(
-                              fontSize: 10.sp,
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if ((job.companyName ?? '').isNotEmpty) ...[
-                        SizedBox(height: 2.h),
+                      if ((job.companyName ?? '').isNotEmpty)
                         Text(
                           job.companyName!,
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: AppTextStyles.cardSubtitle.copyWith(
                             color: AppColors.textSecondaryLight,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                      ],
-                      SizedBox(height: 6.h),
                       Wrap(
-                        spacing: 8.w,
-                        runSpacing: 4.h,
+                        spacing: 12,
+                        runSpacing: 6,
                         children: [
                           if (location.isNotEmpty)
-                            _Tag(
+                            JobCardMeta(
                               icon: Icons.location_on_outlined,
                               label: location,
                             ),
                           if (job.jobType.isNotEmpty)
-                            _Tag(
+                            JobCardMeta(
                               icon: Icons.work_outline_rounded,
                               label: job.jobTypeLabel,
                             ),
@@ -1068,41 +781,11 @@ class _JobTile extends StatelessWidget {
                     ],
                   ),
                 ),
-
               ],
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const _Tag({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 12.sp, color: AppColors.textSecondaryLight),
-        SizedBox(width: 3.w),
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 140.w),
-          child: Text(
-            label,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondaryLight,
-              fontSize: 11.sp,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
     );
   }
 }

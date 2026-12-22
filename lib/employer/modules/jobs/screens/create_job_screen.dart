@@ -1277,11 +1277,14 @@ import '../create_job_controller.dart';
 import '../../../localization/translation_keys.dart';
 import '../../../models/job_model.dart';
 import '../../../theme/app_colors.dart';
+import '../../../theme/app_sizes.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../utils/helpers.dart';
 import '../../../utils/app_navigator.dart';
 import '../../../widgets/city_locality_picker.dart';
-import '../../../widgets/common_button.dart';
+import '../../../widgets/common_loader.dart';
+import '../../../widgets/employer_form_layout.dart';
+import '../../../widgets/employer_picker_body.dart';
 
 class CreateJobScreen extends StatefulWidget {
   const CreateJobScreen({super.key});
@@ -1297,62 +1300,51 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      bottom: true,
-      child: Scaffold(
-        backgroundColor: AppColors.screenBackground,
-        appBar: AppBar(
-          backgroundColor: AppColors.cardLight,
-          scrolledUnderElevation: 0,
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-          leading: GestureDetector(
-            onTap: () => AppNavigator.back(),
-            child: Padding(
-              padding: EdgeInsets.only(left: 12.w),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 20.sp,
-                color: AppColors.textPrimaryLight,
-              ),
-            ),
-          ),
-          title: Text(
-            controller.isEditMode ? TKeys.editJob.tr : TKeys.createJob.tr,
-            style: AppTextStyles.heading4.copyWith(
-              color: AppColors.textPrimaryLight,
-            ),
-          ),
-          centerTitle: true,
+    return Scaffold(
+      backgroundColor: AppColors.screenBackground,
+      appBar: employerFormAppBar(
+        context,
+        controller.isEditMode ? TKeys.editJob.tr : TKeys.createJob.tr,
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => AppNavigator.back(),
         ),
-        body: Stack(
+        backgroundColor: AppColors.cardLight,
+      ),
+      body: SafeArea(
+        top: false,
+        child: Stack(
           children: [
             Form(
               key: controller.formKey,
-              child: CustomScrollView(
-                primary: false,
-                physics: const ClampingScrollPhysics(),
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 32.h),
-                    sliver: SliverMainAxisGroup(
-                      slivers: _buildFormSlivers(context).toList(),
-                    ),
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final gutter =
+                      ((constraints.maxWidth - EmployerFormScroll.maxWidth) / 2)
+                          .clamp(AppSizes.homeGutter, double.infinity);
+                  return CustomScrollView(
+                    primary: false,
+                    physics: const ClampingScrollPhysics(),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.manual,
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 24),
+                        sliver: SliverMainAxisGroup(
+                          slivers: _buildFormSlivers(context).toList(),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             Obx(
               () => controller.isPrefilling.value
                   ? ColoredBox(
                       color: Theme.of(context).scaffoldBackgroundColor,
-                      child: const Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.primary,
-                        ),
-                      ),
+                      child: const AppLoader(),
                     )
                   : const SizedBox.shrink(),
             ),
@@ -1375,13 +1367,12 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
         final err = controller.categoryError.value;
         final name =
             controller.selectedCategory.value?['name'] as String? ??
-                controller.categoryLabel;
+            controller.categoryLabel;
         return _FormRow(
           key: controller.categoryFieldKey,
           icon: Icons.category_outlined,
           iconColor: const Color(0xFF4A6CF7),
           title: TKeys.jobCategory.tr,
-          subtitle: TKeys.selectCategory.tr,
           errorText: err,
           field: _RowDropdown(
             hint: TKeys.selectCategory.tr,
@@ -1403,13 +1394,10 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
           icon: Icons.account_tree_outlined,
           iconColor: const Color(0xFF7B61FF),
           title: TKeys.subcategory.tr,
-          subtitle:
-              '${TKeys.selectSubcategory.tr} (${TKeys.optional.tr})',
           required: false,
           errorText: err,
           field: _RowDropdown(
-            hint:
-                '${TKeys.selectSubcategory.tr} (${TKeys.optional.tr})',
+            hint: '${TKeys.selectSubcategory.tr} (${TKeys.optional.tr})',
             value: subName,
             onTap: () => _showSubcategorySheet(context),
           ),
@@ -1425,8 +1413,7 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
           controller: controller.titleCtrl,
           focusNode: controller.titleFocus,
           textInputAction: TextInputAction.next,
-          onEditingComplete: () =>
-              controller.descriptionFocus.requestFocus(),
+          onEditingComplete: () => controller.descriptionFocus.requestFocus(),
           hint: TKeys.jobTitleHint.tr,
           validateOnEdit: controller.submitted,
           validator: (v) => (v == null || v.trim().isEmpty)
@@ -1441,7 +1428,6 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
         title: TKeys.jobDescription.tr,
         subtitle: TKeys.fieldHelperJobDescription.tr,
         required: false,
-        stacked: true,
         field: _RowTextField(
           controller: controller.descriptionCtrl,
           focusNode: controller.descriptionFocus,
@@ -1456,13 +1442,11 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
         title: TKeys.requiredSkills.tr,
         required: false,
         subtitle: TKeys.fieldHelperRequiredSkills.tr,
-        stacked: true,
         field: _RowTextField(
           controller: controller.skillsCtrl,
           focusNode: controller.skillsFocus,
           textInputAction: TextInputAction.next,
-          onEditingComplete: () =>
-              controller.experienceFocus.requestFocus(),
+          onEditingComplete: () => controller.experienceFocus.requestFocus(),
           hint: TKeys.requiredSkillsHintOptional.tr,
           maxLines: 3,
         ),
@@ -1478,8 +1462,7 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
           controller: controller.experienceCtrl,
           focusNode: controller.experienceFocus,
           textInputAction: TextInputAction.next,
-          onEditingComplete: () =>
-              controller.salaryMinFocus.requestFocus(),
+          onEditingComplete: () => controller.salaryMinFocus.requestFocus(),
           hint: TKeys.experienceHint.tr,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -1495,8 +1478,7 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
           controller: controller.salaryMinCtrl,
           focusNode: controller.salaryMinFocus,
           textInputAction: TextInputAction.next,
-          onEditingComplete: () =>
-              controller.salaryMaxFocus.requestFocus(),
+          onEditingComplete: () => controller.salaryMaxFocus.requestFocus(),
           hint: '30000',
           prefixText: '₹ ',
           keyboardType: TextInputType.number,
@@ -1507,9 +1489,7 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
               return TKeys.salaryMinRequired.tr;
             }
             final min = int.tryParse(v.trim());
-            final max = int.tryParse(
-              controller.salaryMaxCtrl.text.trim(),
-            );
+            final max = int.tryParse(controller.salaryMaxCtrl.text.trim());
             if (min != null && max != null && max <= min) {
               return TKeys.salaryMustBeLessThanMax.tr;
             }
@@ -1527,8 +1507,7 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
           controller: controller.salaryMaxCtrl,
           focusNode: controller.salaryMaxFocus,
           textInputAction: TextInputAction.next,
-          onEditingComplete: () =>
-              controller.openingsFocus.requestFocus(),
+          onEditingComplete: () => controller.openingsFocus.requestFocus(),
           hint: '60000',
           prefixText: '₹ ',
           keyboardType: TextInputType.number,
@@ -1539,9 +1518,7 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
               return TKeys.salaryMaxRequired.tr;
             }
             final max = int.tryParse(v.trim());
-            final min = int.tryParse(
-              controller.salaryMinCtrl.text.trim(),
-            );
+            final min = int.tryParse(controller.salaryMinCtrl.text.trim());
             if (min != null && max != null && max <= min) {
               return TKeys.salaryMustBeGreaterThanMin.tr;
             }
@@ -1588,12 +1565,8 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
           title: TKeys.selectStatus.tr,
           field: _RowDropdown(
             hint: TKeys.selectStatus.tr,
-            value: status.isEmpty
-                ? null
-                : JobModel.postingStatusLabel(status),
-            onTap: status == 'closed'
-                ? null
-                : () => _showStatusSheet(context),
+            value: status.isEmpty ? null : JobModel.postingStatusLabel(status),
+            onTap: status == 'closed' ? null : () => _showStatusSheet(context),
           ),
         );
       }),
@@ -1618,7 +1591,7 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
     yield DecoratedSliver(
       decoration: BoxDecoration(
         color: AppColors.cardLight,
-        borderRadius: BorderRadius.circular(18.r),
+        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
         border: Border.all(color: AppColors.borderLight),
       ),
       sliver: SliverMainAxisGroup(
@@ -1635,11 +1608,10 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
 
   Widget _buildSubmitFooter() => Column(
     children: [
-      SizedBox(height: 20.h),
+      const SizedBox(height: 20),
       Obx(
         () => SizedBox(
           width: double.infinity,
-          height: 52.h,
           child: ElevatedButton(
             onPressed: controller.isLoading || controller.isPrefilling.value
                 ? null
@@ -1648,32 +1620,30 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
+              minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
+              textStyle: AppTextStyles.button,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14.r),
+                borderRadius: BorderRadius.circular(AppSizes.buttonRadius),
               ),
               elevation: 0,
             ),
             child: controller.isLoading
-                ? SizedBox(
-                    width: 20.w,
-                    height: 20.w,
-                    child: const CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
+                ? const SizedBox.square(
+                    dimension: 22,
+                    child: AppLoader(size: 22, color: Colors.white),
                   )
                 : Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.send_rounded, size: 18.sp),
-                      SizedBox(width: 8.w),
-                      Text(
-                        controller.isEditMode
-                            ? TKeys.updateJob.tr
-                            : TKeys.createJob.tr,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w700,
+                      const Icon(Icons.send_rounded, size: 20),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          controller.isEditMode
+                              ? TKeys.updateJob.tr
+                              : TKeys.createJob.tr,
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ],
@@ -1681,15 +1651,20 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
           ),
         ),
       ),
-      SizedBox(height: 10.h),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      const SizedBox(height: 10),
+      Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
         children: [
-          Icon(Icons.lock_outline_rounded,
-              size: 14.sp, color: AppColors.success),
-          SizedBox(width: 6.w),
+          const Icon(
+            Icons.lock_outline_rounded,
+            size: 14,
+            color: AppColors.success,
+          ),
           Text(
             TKeys.yourInfoSafe.tr,
+            textAlign: TextAlign.center,
             style: AppTextStyles.caption.copyWith(
               color: AppColors.textSecondaryLight,
             ),
@@ -1703,13 +1678,15 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
   Future<void> _openCityFromCreateForm(BuildContext context) async {
     controller.unfocusAllFields();
     try {
-      final loaded =
-          await controller.locationPicker.ensureCitiesLoaded(onError: (msg) {
-        controller.showError(msg);
-      });
+      final loaded = await controller.locationPicker.ensureCitiesLoaded(
+        onError: (msg) {
+          controller.showError(msg);
+        },
+      );
       if (!loaded || !context.mounted) return;
-      final items =
-          List<Map<String, dynamic>>.from(controller.locationPicker.cities);
+      final items = List<Map<String, dynamic>>.from(
+        controller.locationPicker.cities,
+      );
       _showSearchSheet<Map<String, dynamic>>(
         context,
         title: TKeys.selectCityTitle.tr,
@@ -1735,8 +1712,9 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
         onError: (msg) => controller.showError(msg),
       );
       if (!context.mounted) return;
-      final items =
-          List<Map<String, dynamic>>.from(controller.locationPicker.localities);
+      final items = List<Map<String, dynamic>>.from(
+        controller.locationPicker.localities,
+      );
       _showSearchSheet<Map<String, dynamic>>(
         context,
         title: TKeys.selectTehsilTitle.tr,
@@ -1815,7 +1793,10 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
 
   Widget _validationText(String msg) => Padding(
     padding: EdgeInsets.only(top: 4.h),
-    child: Text(msg, style: TextStyle(fontSize: 11.sp, color: AppColors.error)),
+    child: Text(
+      msg,
+      style: TextStyle(fontSize: 11.sp, color: AppColors.error),
+    ),
   );
 
   Widget _textField({
@@ -1973,10 +1954,14 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
       return await showModalBottomSheet<T>(
         context: context,
         isScrollControlled: isScrollControlled,
+        useSafeArea: true,
+        constraints: const BoxConstraints(maxWidth: 560),
         requestFocus: false,
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppSizes.sheetRadius),
+          ),
         ),
         builder: builder,
       );
@@ -2097,70 +2082,57 @@ class _CreateJobScreenState extends State<CreateJobScreen> {
   }) async {
     final selection = await _showPicker<String>(
       context,
-      builder:
-          (sheetContext) => SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 20.h),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36.w,
-                      height: 4.h,
-                      decoration: BoxDecoration(
-                        color: AppColors.borderLight,
-                        borderRadius: BorderRadius.circular(2.r),
-                      ),
-                    ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderLight,
+                    borderRadius: BorderRadius.circular(2.r),
                   ),
-                  SizedBox(height: 14.h),
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimaryLight,
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  ...options.map(
-                    (e) => ListTile(
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 4.w,
-                        vertical: 2.h,
-                      ),
-                      leading: leadingIconFor == null
-                          ? null
-                          : Icon(
-                              leadingIconFor(e.key),
-                              size: 22.sp,
-                              color: AppColors.primary,
-                            ),
-                      title: Text(
-                        e.value,
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          color: AppColors.textPrimaryLight,
-                        ),
-                      ),
-                      trailing:
-                          currentValue == e.key
-                              ? Icon(
-                                Icons.check_rounded,
-                                color: AppColors.primary,
-                                size: 18.sp,
-                              )
-                              : null,
-                      onTap: () => Navigator.of(sheetContext).pop(e.key),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+              SizedBox(height: 14.h),
+              Text(title, style: AppTextStyles.heading3),
+              SizedBox(height: 8.h),
+              ...options.map(
+                (e) => ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  minTileHeight: AppSizes.touchTarget,
+                  selected: currentValue == e.key,
+                  leading: leadingIconFor == null
+                      ? null
+                      : Icon(
+                          leadingIconFor(e.key),
+                          size: 22.sp,
+                          color: AppColors.primary,
+                        ),
+                  title: Text(e.value, style: AppTextStyles.bodyMedium),
+                  trailing: currentValue == e.key
+                      ? Icon(
+                          Icons.check_rounded,
+                          color: AppColors.primary,
+                          size: 18.sp,
+                        )
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop(e.key),
+                ),
+              ),
+            ],
           ),
+        ),
+      ),
     );
     if (selection != null && context.mounted) onSelected(selection);
   }
@@ -2309,8 +2281,6 @@ class _FormRow extends StatelessWidget {
   final bool required;
   final Widget field;
   final String? errorText;
-  final bool stacked; // kept for call-sites; layout is always title→field
-  final bool showDivider;
 
   const _FormRow({
     super.key,
@@ -2321,27 +2291,17 @@ class _FormRow extends StatelessWidget {
     this.required = true,
     required this.field,
     this.errorText,
-    this.stacked = true,
-    this.showDivider = true,
   });
 
-  static double get fieldHeight => 44.h;
-  static double get iconSize => 40.w;
+  static const double iconSize = 36;
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final isNarrow = width < 360;
-
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        border: showDivider
-            ? Border(
-                bottom: BorderSide(color: AppColors.dividerLight, width: 1),
-              )
-            : null,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.dividerLight)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2356,11 +2316,11 @@ class _FormRow extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: iconColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12.r),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 20.sp, color: iconColor),
+                child: Icon(icon, size: 20, color: iconColor),
               ),
-              SizedBox(width: 10.w),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -2370,9 +2330,7 @@ class _FormRow extends StatelessWidget {
                     Text.rich(
                       TextSpan(
                         text: title,
-                        style: TextStyle(
-                          fontSize: isNarrow ? 12.sp : 13.sp,
-                          fontWeight: FontWeight.w700,
+                        style: AppTextStyles.inputLabel.copyWith(
                           color: AppColors.textPrimaryLight,
                           height: 1.2,
                         ),
@@ -2388,20 +2346,15 @@ class _FormRow extends StatelessWidget {
                               ]
                             : null,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
-                      SizedBox(height: 2.h),
+                      const SizedBox(height: 4),
                       Text(
                         subtitle!,
-                        style: TextStyle(
-                          fontSize: isNarrow ? 9.5.sp : 10.sp,
-                          color: AppColors.textHintLight,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondaryLight,
                           height: 1.2,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ],
@@ -2409,15 +2362,17 @@ class _FormRow extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 10.h),
+          const SizedBox(height: 8),
           // Input field just below title
           SizedBox(width: double.infinity, child: field),
           if (errorText != null && errorText!.isNotEmpty)
             Padding(
-              padding: EdgeInsets.only(top: 6.h),
+              padding: const EdgeInsets.only(top: 6),
               child: Text(
                 errorText!,
-                style: TextStyle(fontSize: 11.sp, color: AppColors.error),
+                style: AppTextStyles.inputError.copyWith(
+                  color: AppColors.error,
+                ),
               ),
             ),
         ],
@@ -2441,17 +2396,17 @@ class _RowDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
       onTap: onTap,
       child: Container(
-        height: _FormRow.fieldHeight,
+        constraints: const BoxConstraints(minHeight: AppSizes.touchTarget),
         width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 10.w),
-        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        alignment: AlignmentDirectional.centerStart,
         decoration: BoxDecoration(
           color: AppColors.screenBackground,
-          borderRadius: BorderRadius.circular(12.r),
+          borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
           border: Border.all(color: AppColors.borderLight),
         ),
         child: Row(
@@ -2459,31 +2414,27 @@ class _RowDropdown extends StatelessWidget {
             Expanded(
               child: Text(
                 value ?? hint,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  fontWeight: value != null ? FontWeight.w600 : FontWeight.w400,
-                  color: value != null
-                      ? AppColors.textPrimaryLight
-                      : AppColors.textHintLight,
-                  height: 1.2,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                style:
+                    (value != null
+                            ? AppTextStyles.inputText
+                            : AppTextStyles.inputHint)
+                        .copyWith(
+                          color: value != null
+                              ? AppColors.textPrimaryLight
+                              : AppColors.textHintLight,
+                          height: 1.2,
+                        ),
               ),
             ),
             if (isLoading)
-              SizedBox(
-                width: 16.w,
-                height: 16.w,
-                child: const CircularProgressIndicator(
-                  strokeWidth: 1.6,
-                  color: AppColors.primary,
-                ),
+              const Padding(
+                padding: EdgeInsetsDirectional.only(start: 8),
+                child: AppLoader(size: 18),
               )
             else if (onTap != null)
               Icon(
                 Icons.keyboard_arrow_down_rounded,
-                size: 20.sp,
+                size: 20,
                 color: AppColors.textSecondaryLight,
               ),
           ],
@@ -2524,11 +2475,13 @@ class _RowTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final validation = validateOnEdit;
     if (validation != null) {
-      return Obx(() => _buildInput(
-            validation.value
-                ? AutovalidateMode.onUserInteraction
-                : AutovalidateMode.disabled,
-          ));
+      return Obx(
+        () => _buildInput(
+          validation.value
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
+        ),
+      );
     }
     final node = focusNode;
     if (maxLines > 1 && node != null) {
@@ -2561,23 +2514,17 @@ class _RowTextField extends StatelessWidget {
       validator: validator,
       autovalidateMode: autovalidateMode,
       scrollPhysics: scrollPhysics,
-      style: TextStyle(
-        fontSize: 13.sp,
-        fontWeight: FontWeight.w600,
+      style: AppTextStyles.inputText.copyWith(
         color: AppColors.textPrimaryLight,
         height: 1.2,
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(
-          fontSize: 12.sp,
+        hintStyle: AppTextStyles.inputHint.copyWith(
           color: AppColors.textHintLight,
-          fontWeight: FontWeight.w400,
         ),
         prefixText: prefixText,
-        prefixStyle: TextStyle(
-          fontSize: 13.sp,
-          fontWeight: FontWeight.w700,
+        prefixStyle: AppTextStyles.inputText.copyWith(
           color: AppColors.textPrimaryLight,
         ),
         isDense: true,
@@ -2585,33 +2532,33 @@ class _RowTextField extends StatelessWidget {
         fillColor: AppColors.screenBackground,
         constraints: isMulti
             ? null
-            : BoxConstraints(minHeight: _FormRow.fieldHeight),
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 10.w,
-          vertical: isMulti ? 10.h : 12.h,
+            : const BoxConstraints(minHeight: AppSizes.touchTarget),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 12,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12.r),
+          borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
           borderSide: BorderSide(color: AppColors.borderLight),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12.r),
+          borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
           borderSide: BorderSide(color: AppColors.borderLight),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12.r),
+          borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
           borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12.r),
+          borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
           borderSide: const BorderSide(color: AppColors.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12.r),
+          borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
           borderSide: const BorderSide(color: AppColors.error, width: 1.4),
         ),
-        errorStyle: TextStyle(fontSize: 10.sp, color: AppColors.error),
-        errorMaxLines: 2,
+        errorStyle: AppTextStyles.inputError.copyWith(color: AppColors.error),
+        errorMaxLines: 4,
       ),
     );
   }
@@ -2659,18 +2606,21 @@ class _OpeningsStepperState extends State<_OpeningsStepper> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              height: _FormRow.fieldHeight,
+              constraints: const BoxConstraints(
+                minHeight: AppSizes.touchTarget,
+              ),
               width: double.infinity,
               decoration: BoxDecoration(
                 color: AppColors.screenBackground,
-                borderRadius: BorderRadius.circular(12.r),
+                borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
                 border: Border.all(color: AppColors.borderLight),
               ),
               child: Row(
                 children: [
-                  _stepBtn(
-                    icon: Icons.remove_rounded,
-                    onTap: () {
+                  IconButton(
+                    icon: const Icon(Icons.remove_rounded, size: 22),
+                    tooltip: TKeys.decreaseOpenings.tr,
+                    onPressed: () {
                       _set(value - 1);
                       state.didChange(_value);
                     },
@@ -2679,20 +2629,19 @@ class _OpeningsStepperState extends State<_OpeningsStepper> {
                     child: Text(
                       '$value',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 17.sp,
-                        fontWeight: FontWeight.w800,
+                      style: AppTextStyles.cardTitle.copyWith(
                         color: AppColors.textPrimaryLight,
                       ),
                     ),
                   ),
-                  _stepBtn(
-                    icon: Icons.add_rounded,
-                    onTap: () {
+                  IconButton(
+                    icon: const Icon(Icons.add_rounded, size: 22),
+                    tooltip: TKeys.increaseOpenings.tr,
+                    onPressed: () {
                       _set(value + 1);
                       state.didChange(_value);
                     },
-                    color: const Color(0xFF7B61FF),
+                    color: AppColors.secondary,
                   ),
                 ],
               ),
@@ -2702,29 +2651,14 @@ class _OpeningsStepperState extends State<_OpeningsStepper> {
                 padding: EdgeInsets.only(top: 4.h),
                 child: Text(
                   state.errorText!,
-                  style: TextStyle(fontSize: 10.sp, color: AppColors.error),
+                  style: AppTextStyles.inputError.copyWith(
+                    color: AppColors.error,
+                  ),
                 ),
               ),
           ],
         );
       },
-    );
-  }
-
-  Widget _stepBtn({
-    required IconData icon,
-    required VoidCallback onTap,
-    Color? color,
-  }) {
-    final c = color ?? AppColors.textSecondaryLight;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12.r),
-      child: SizedBox(
-        width: 52.w,
-        height: _FormRow.fieldHeight,
-        child: Icon(icon, size: 26.sp, color: c),
-      ),
     );
   }
 }
@@ -3154,10 +3088,9 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
   void _filter() {
     final q = _ctrl.text.toLowerCase();
     setState(() {
-      _filtered =
-          widget.items
-              .where((e) => widget.displayLabel(e).toLowerCase().contains(q))
-              .toList();
+      _filtered = widget.items
+          .where((e) => widget.displayLabel(e).toLowerCase().contains(q))
+          .toList();
     });
   }
 
@@ -3170,123 +3103,42 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+    return EmployerPickerBody(
+      title: widget.title,
+
+      search: TextField(
+        controller: _ctrl,
+
+        style: AppTextStyles.inputText,
+        decoration: employerPickerSearchDecoration(TKeys.searchPlaceholder.tr),
       ),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.65,
-        ),
-        padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 36.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: AppColors.borderLight,
-                  borderRadius: BorderRadius.circular(2.r),
+      results: _filtered.isEmpty
+          ? SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  TKeys.noResultsFound.tr,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodyMedium,
                 ),
               ),
+            )
+          : SliverList.separated(
+              itemCount: _filtered.length,
+              separatorBuilder: (_, _) =>
+                  const Divider(height: 1, color: AppColors.borderLight),
+              itemBuilder: (_, index) {
+                final item = _filtered[index];
+                return ListTile(
+                  minTileHeight: AppSizes.touchTarget,
+                  title: Text(
+                    widget.displayLabel(item),
+                    style: AppTextStyles.bodyMedium,
+                  ),
+                  onTap: () => widget.onSelected(item),
+                );
+              },
             ),
-            SizedBox(height: 14.h),
-            Text(
-              widget.title,
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimaryLight,
-              ),
-            ),
-            SizedBox(height: 12.h),
-            TextField(
-              controller: _ctrl,
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: AppColors.textPrimaryLight,
-              ),
-              decoration: InputDecoration(
-                hintText: TKeys.searchPlaceholder.tr,
-                hintStyle: TextStyle(
-                  fontSize: 14.sp,
-                  color: AppColors.textHintLight,
-                ),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  size: 20.sp,
-                  color: AppColors.textSecondaryLight,
-                ),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 10.h,
-                ),
-                filled: true,
-                fillColor: AppColors.screenBackground,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                  borderSide: BorderSide(color: AppColors.borderLight),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                  borderSide: BorderSide(color: AppColors.borderLight),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                  borderSide: BorderSide(color: AppColors.primary, width: 1.5),
-                ),
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Flexible(
-              child:
-                  _filtered.isEmpty
-                      ? Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24.h),
-                        child: Center(
-                          child: Text(
-                            TKeys.noResultsFound.tr,
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              color: AppColors.textSecondaryLight,
-                            ),
-                          ),
-                        ),
-                      )
-                      : ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: _filtered.length,
-                        separatorBuilder:
-                            (_, __) => Divider(
-                              color: AppColors.dividerLight,
-                              height: 1,
-                            ),
-                        itemBuilder: (_, i) {
-                          final item = _filtered[i];
-                          return ListTile(
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 4.w,
-                              vertical: 2.h,
-                            ),
-                            title: Text(
-                              widget.displayLabel(item),
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                color: AppColors.textPrimaryLight,
-                              ),
-                            ),
-                            onTap: () => widget.onSelected(item),
-                          );
-                        },
-                      ),
-            ),
-            SizedBox(height: 8.h),
-          ],
-        ),
-      ),
     );
   }
 }

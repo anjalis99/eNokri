@@ -8,9 +8,11 @@ import '../../storage/app_preferences.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/app_navigator.dart';
+import '../../widgets/app_back_button.dart';
 import '../../widgets/app_logo_widget.dart';
 import '../../widgets/auth_screen_background.dart';
 import '../../widgets/common_button.dart';
+import '../../widgets/employer_form_layout.dart';
 
 class LanguageScreen extends StatefulWidget {
   const LanguageScreen({super.key});
@@ -59,63 +61,51 @@ class _LanguageScreenState extends State<LanguageScreen> {
               return Column(
                 children: [
                   if (_fromApp)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                        onPressed: () => AppNavigator.back(),
-                      ),
+                    const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: AppBackButton(),
                     ),
                   Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        24.w,
-                        _fromApp ? 8.h : 32.h,
-                        24.w,
-                        waveReserve,
-                      ),
+                    child: EmployerFormScroll(
+                      bottomPadding: waveReserve,
+                      centerWhenShort: true,
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const AppLogoSmall(width: 200),
-                          SizedBox(height: 40.h),
+                          const Center(child: AppLogoSmall(width: 200)),
+                          const SizedBox(height: 24),
                           Text(
                             TKeys.selectLanguage.tr,
-                            style: AppTextStyles.heading1.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimaryLight,
-                            ),
+                            style: AppTextStyles.heading1,
                             textAlign: TextAlign.center,
                           ),
-                          SizedBox(height: 10.h),
+                          const SizedBox(height: 8),
                           Text(
                             TKeys.selectLanguageSubtitle.tr,
                             style: AppTextStyles.bodyMedium.copyWith(
                               color: AppColors.textSecondaryLight,
-                              height: 1.45,
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          SizedBox(height: 36.h),
+                          const SizedBox(height: 24),
                           _LanguageOption(
                             flagEmoji: '🇬🇧',
                             label: TKeys.english.tr,
                             isSelected: _selectedLang == 'en',
                             onTap: () => setState(() => _selectedLang = 'en'),
                           ),
-                          SizedBox(height: 14.h),
+                          const SizedBox(height: 12),
                           _LanguageOption(
                             flagEmoji: '🇮🇳',
                             label: TKeys.hindi.tr,
                             isSelected: _selectedLang == 'hi',
                             onTap: () => setState(() => _selectedLang = 'hi'),
                           ),
-                          const Spacer(),
+                          const SizedBox(height: 24),
                           AppButton(
                             label: TKeys.continueText.tr,
                             onPressed: _onContinue,
-                            borderRadius: 14,
                           ),
-                          SizedBox(height: 8.h),
                         ],
                       ),
                     ),
@@ -205,10 +195,7 @@ class _LanguageOption extends StatelessWidget {
                 color: AppColors.surfaceLight,
                 border: Border.all(color: AppColors.borderLight),
               ),
-              child: Text(
-                flagEmoji,
-                style: TextStyle(fontSize: 22.sp),
-              ),
+              child: Text(flagEmoji, style: TextStyle(fontSize: 22.sp)),
             ),
             SizedBox(width: 14.w),
             Expanded(
@@ -228,17 +215,12 @@ class _LanguageOption extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: isSelected ? AppColors.primary : Colors.transparent,
                 border: Border.all(
-                  color:
-                      isSelected ? AppColors.primary : AppColors.borderLight,
+                  color: isSelected ? AppColors.primary : AppColors.borderLight,
                   width: 1.5,
                 ),
               ),
               child: isSelected
-                  ? Icon(
-                      Icons.check_rounded,
-                      size: 15.sp,
-                      color: Colors.white,
-                    )
+                  ? Icon(Icons.check_rounded, size: 15.sp, color: Colors.white)
                   : null,
             ),
           ],

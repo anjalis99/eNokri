@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_sizes.dart';
+import '../theme/app_text_styles.dart';
 
 /// Auth / splash background — gradient + responsive bottom brand wave.
 ///
@@ -16,6 +17,7 @@ class AuthScreenBackground extends StatefulWidget {
   final bool safeTop;
   final bool safeBottom;
   final bool showBottomWave;
+  final bool compactBottomWave;
   final bool useGradient;
   final double backgroundOpacity;
   final bool showBackgroundImage;
@@ -29,6 +31,7 @@ class AuthScreenBackground extends StatefulWidget {
     this.safeTop = true,
     this.safeBottom = true,
     this.showBottomWave = false,
+    this.compactBottomWave = false,
     this.useGradient = true,
     this.backgroundOpacity = 0.18,
     this.showBackgroundImage = false,
@@ -74,9 +77,10 @@ class _AuthScreenBackgroundState extends State<AuthScreenBackground> {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-    final waveH = AuthScreenBackground.waveHeightFor(context);
-    final showBrandBottom =
-        widget.fullBleedBackground || widget.showBottomWave;
+    final waveH = widget.compactBottomWave
+        ? 48 + bottomInset
+        : AuthScreenBackground.waveHeightFor(context);
+    final showBrandBottom = widget.fullBleedBackground || widget.showBottomWave;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AuthScreenBackground.overlayStyle,
@@ -136,9 +140,7 @@ class _AuthScreenBackgroundState extends State<AuthScreenBackground> {
               right: 0,
               bottom: 0,
               height: waveH,
-              child: IgnorePointer(
-                child: _BottomWaveBand(height: waveH),
-              ),
+              child: IgnorePointer(child: _BottomWaveBand(height: waveH)),
             )
           else if (!widget.fullBleedBackground &&
               widget.showBackgroundImage &&
@@ -159,8 +161,9 @@ class _AuthScreenBackgroundState extends State<AuthScreenBackground> {
               ),
             ),
 
-          // Content
+          // Keep the form mounted when the keyboard hides the wave layers.
           Positioned.fill(
+            key: const ValueKey('auth-content'),
             child: SafeArea(
               top: widget.safeTop,
               bottom: widget.safeBottom,
@@ -249,26 +252,23 @@ class _BrandWavePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// White elevated card used on auth / create-account screens.
+/// Form surface for Employer authentication and profile setup.
 class AuthFormCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
 
-  const AuthFormCard({
-    super.key,
-    required this.child,
-    this.padding,
-  });
+  const AuthFormCard({super.key, required this.child, this.padding});
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      elevation: 2,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(20.r),
+      color: AppColors.cardLight,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+        side: const BorderSide(color: AppColors.borderLight),
+      ),
       child: Padding(
-        padding: padding ?? EdgeInsets.all(20.w),
+        padding: padding ?? const EdgeInsets.all(16),
         child: child,
       ),
     );
@@ -282,27 +282,23 @@ class IndiaMobilePrefix extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsetsDirectional.only(start: 12.w, end: 0),
+      padding: const EdgeInsetsDirectional.only(start: 12),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('🇮🇳', style: TextStyle(fontSize: 18.sp)),
-          SizedBox(width: 6.w),
+          const ExcludeSemantics(
+            child: Text('🇮🇳', style: TextStyle(fontSize: 16)),
+          ),
+          const SizedBox(width: 6),
           Text(
             '+91',
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w500,
+            style: AppTextStyles.inputText.copyWith(
               color: AppColors.textPrimaryLight,
             ),
           ),
-          SizedBox(width: 8.w),
-          Container(
-            width: 1,
-            height: 22.r,
-            color: AppColors.borderLight,
-          ),
-          SizedBox(width: 4.w),
+          const SizedBox(width: 8),
+          Container(width: 1, height: 22, color: AppColors.borderLight),
+          const SizedBox(width: 4),
         ],
       ),
     );

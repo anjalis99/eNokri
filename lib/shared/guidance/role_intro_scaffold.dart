@@ -17,6 +17,8 @@ class RoleIntroScaffold extends StatelessWidget {
   final VoidCallback onSecondaryCta;
   final Color accent;
   final Widget? headerImage;
+  final Widget Function(String label, VoidCallback onPressed)?
+  primaryButtonBuilder;
 
   const RoleIntroScaffold({
     super.key,
@@ -31,6 +33,7 @@ class RoleIntroScaffold extends StatelessWidget {
     required this.onSecondaryCta,
     this.accent = AppColors.orange,
     this.headerImage,
+    this.primaryButtonBuilder,
   });
 
   @override
@@ -101,11 +104,12 @@ class RoleIntroScaffold extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 12 + padding.bottom),
               child: Column(
                 children: [
-                  AppButton(
-                    text: primaryCtaLabel,
-                    backgroundColor: accent,
-                    onPressed: onPrimaryCta,
-                  ),
+                  primaryButtonBuilder?.call(primaryCtaLabel, onPrimaryCta) ??
+                      AppButton(
+                        text: primaryCtaLabel,
+                        backgroundColor: accent,
+                        onPressed: onPrimaryCta,
+                      ),
                   const SizedBox(height: 10),
                   TextButton(
                     onPressed: onSecondaryCta,

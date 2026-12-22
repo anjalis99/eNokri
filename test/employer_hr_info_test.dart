@@ -9,27 +9,42 @@ import 'package:ohoenokri/employer/repositories/profile_repository.dart';
 
 void main() {
   for (final persists in [true, false]) {
-    testWidgets('HR details save verifies persistence ($persists)', (tester) async {
+    testWidgets('HR details save verifies persistence ($persists)', (
+      tester,
+    ) async {
       addTearDown(Get.reset);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      addTearDown(tester.view.reset);
       final repository = _HrRepository(persists);
-      await tester.pumpWidget(ScreenUtilInit(
-        designSize: const Size(390, 844),
-        builder: (_, _) => GetMaterialApp(
-          locale: const Locale('en', 'US'),
-          translationsKeys: const {'en_US': enUS},
-          home: Scaffold(
-            body: TextButton(
-              onPressed: () => Get.to<void>(
-                () => const HrInfoScreen(),
-                binding: BindingsBuilder(() {
-                  Get.put(HrInfoController(repository: repository));
-                }),
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(390, 844),
+          builder: (_, _) => GetMaterialApp(
+            locale: const Locale('en', 'US'),
+            translationsKeys: const {'en_US': enUS},
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: TextButton(
+                onPressed: () => Get.to<void>(
+                  () => const HrInfoScreen(),
+                  binding: BindingsBuilder(() {
+                    Get.put(HrInfoController(repository: repository));
+                  }),
+                ),
+                child: const Text('Open HR'),
               ),
-              child: const Text('Open HR'),
             ),
           ),
         ),
-      ));
+      );
 
       Future<void> openHr() async {
         await tester.tap(find.text('Open HR'));
@@ -40,11 +55,21 @@ void main() {
       await openHr();
       expect(find.text('Previous HR'), findsOneWidget);
       expect(find.text('9876543210'), findsOneWidget);
-      await tester.enterText(fields.at(0), 'New HR');
-      await tester.enterText(fields.at(1), '9876543211');
-      await tester.enterText(fields.at(2), 'new@example.com');
-      await tester.tap(find.text('Update'));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 240);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(fields.at(0));
+      await tester.enterText(fields.at(0), 'New HR');
+      await tester.ensureVisible(fields.at(1));
+      await tester.enterText(fields.at(1), '9876543211');
+      await tester.ensureVisible(fields.at(2));
+      await tester.enterText(fields.at(2), 'new@example.com');
+      await tester.pumpAndSettle();
+      expect(find.text('Update').hitTestable(), findsOneWidget);
+      expect(tester.getBottomLeft(find.text('Update')).dy, lessThan(328));
+      await tester.tap(find.text('Update'));
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
 
       expect(repository.submitted, {
         'hr_name': 'New HR',

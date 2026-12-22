@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_sizes.dart';
+import '../theme/app_text_styles.dart';
 
 class AppLoader extends StatelessWidget {
   final Color? color;
@@ -12,13 +13,11 @@ class AppLoader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SizedBox(
-        width: size.w,
-        height: size.w,
+        width: size,
+        height: size,
         child: CircularProgressIndicator(
           strokeWidth: 2.5,
-          valueColor: AlwaysStoppedAnimation<Color>(
-            color ?? AppColors.primary,
-          ),
+          valueColor: AlwaysStoppedAnimation<Color>(color ?? AppColors.primary),
         ),
       ),
     );
@@ -36,20 +35,22 @@ class FullScreenLoader extends StatelessWidget {
       color: Colors.black26,
       child: Center(
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 24.h),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
           decoration: BoxDecoration(
             color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(16.r),
+            borderRadius: BorderRadius.circular(AppSizes.dialogRadius),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const AppLoader(),
               if (message != null) ...[
-                SizedBox(height: 16.h),
-                Text(message!,
-                    style: TextStyle(fontSize: 14.sp),
-                    textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                Text(
+                  message!,
+                  style: AppTextStyles.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
               ],
             ],
           ),

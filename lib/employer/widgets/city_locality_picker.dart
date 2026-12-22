@@ -5,7 +5,10 @@ import 'package:get/get.dart';
 import '../localization/translation_keys.dart';
 import '../repositories/location_repository.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_sizes.dart';
 import '../theme/app_text_styles.dart';
+import 'common_loader.dart';
+import 'employer_picker_body.dart';
 
 class CityLocalityPickerController {
   final _repo = LocationRepository();
@@ -58,18 +61,16 @@ class CityLocalityPickerController {
 
     match ??= (_preselectCityName != null && _preselectCityName!.isNotEmpty)
         ? cities.firstWhereOrNull((c) {
-            final name =
-                (c['name'] ?? c['title'] ?? c['label'] ?? '')
-                    .toString()
-                    .trim()
-                    .toLowerCase();
+            final name = (c['name'] ?? c['title'] ?? c['label'] ?? '')
+                .toString()
+                .trim()
+                .toLowerCase();
             return name == _preselectCityName!.toLowerCase();
           })
         : null;
 
-    final resolvedCityId = _preselectCityId ??
-        _toInt(match?['id']) ??
-        _toInt(match?['city_id']);
+    final resolvedCityId =
+        _preselectCityId ?? _toInt(match?['id']) ?? _toInt(match?['city_id']);
 
     // City missing from master list — still allow tehsil load + visible autofill.
     match ??= resolvedCityId != null
@@ -77,8 +78,8 @@ class CityLocalityPickerController {
             'id': resolvedCityId,
             'name':
                 (_preselectCityName != null && _preselectCityName!.isNotEmpty)
-                    ? _preselectCityName!
-                    : 'City #$resolvedCityId',
+                ? _preselectCityName!
+                : 'City #$resolvedCityId',
           }
         : null;
 
@@ -129,12 +130,7 @@ class CityLocalityPickerController {
     if (localities.isNotEmpty) return true;
     final id = _toInt(city['id']) ?? _toInt(city['city_id']);
     if (id == null) return false;
-    await _loadLocalities(
-      id,
-      null,
-      onError: onError,
-      keepSelection: true,
-    );
+    await _loadLocalities(id, null, onError: onError, keepSelection: true);
     return true;
   }
 
@@ -173,8 +169,7 @@ class CityLocalityPickerController {
     bool keepSelection = false,
   }) async {
     final gen = ++_localitiesLoadGen;
-    final previousSelection =
-        keepSelection ? selectedLocality.value : null;
+    final previousSelection = keepSelection ? selectedLocality.value : null;
 
     isLoadingLocalities.value = true;
     localities.clear();
@@ -197,7 +192,8 @@ class CityLocalityPickerController {
       if (match == null &&
           ((localityName != null && localityName.trim().isNotEmpty) ||
               localityId != null)) {
-        final searchTerm = (localityName != null && localityName.trim().isNotEmpty)
+        final searchTerm =
+            (localityName != null && localityName.trim().isNotEmpty)
             ? localityName.trim()
             : localityId?.toString();
         if (searchTerm != null) {
@@ -294,8 +290,7 @@ class CityLocalityPickerController {
         if (v == null) return false;
         final text = v.toString().trim().toLowerCase();
         if (text.isEmpty) return false;
-        return text == name ||
-            _normalizeLocalityName(text) == normalizedWanted;
+        return text == name || _normalizeLocalityName(text) == normalizedWanted;
       });
     });
   }
@@ -359,8 +354,10 @@ class CityLocalityPickerController {
 
   /// API expects `tehsil` or `village` from the selected locality.
   String? get localityType {
-    final raw =
-        selectedLocality.value?['type']?.toString().trim().toLowerCase();
+    final raw = selectedLocality.value?['type']
+        ?.toString()
+        .trim()
+        .toLowerCase();
     if (raw == null || raw.isEmpty) return 'tehsil';
     if (raw.contains('village')) return 'village';
     if (raw.contains('tehsil')) return 'tehsil';
@@ -429,13 +426,27 @@ class CityLocalityPickerFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: _buildCityField(context)),
-        SizedBox(width: 12.w),
-        Expanded(child: _buildLocalityField(context)),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
+        final city = _buildCityField(context);
+        final locality = _buildLocalityField(context);
+        if (constraints.maxWidth < (largeText ? 480 : 320)) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [city, locality],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Expanded(child: city),
+            Expanded(child: locality),
+          ],
+        );
+      },
     );
   }
 
@@ -454,10 +465,9 @@ class CityLocalityPickerFields extends StatelessWidget {
           ),
         ),
         Obx(
-          () =>
-              picker.showValidation.value && picker.selectedCity.value == null
-                  ? _validationText(TKeys.cityRequired.tr)
-                  : const SizedBox.shrink(),
+          () => picker.showValidation.value && picker.selectedCity.value == null
+              ? _validationText(TKeys.cityRequired.tr)
+              : const SizedBox.shrink(),
         ),
       ],
     );
@@ -475,7 +485,8 @@ class CityLocalityPickerFields extends StatelessWidget {
             value: picker.selectedLocality.value != null
                 ? localityDisplayLabel(picker.selectedLocality.value!)
                 : null,
-            isLoading: picker.isLoadingLocalities.value &&
+            isLoading:
+                picker.isLoadingLocalities.value &&
                 picker.selectedLocality.value == null,
             enabled: picker.selectedCity.value != null,
             onTap: () => _openLocalityPicker(context),
@@ -484,9 +495,9 @@ class CityLocalityPickerFields extends StatelessWidget {
         Obx(
           () =>
               picker.showValidation.value &&
-                      picker.selectedLocality.value == null
-                  ? _validationText(TKeys.tehsilRequired.tr)
-                  : const SizedBox.shrink(),
+                  picker.selectedLocality.value == null
+              ? _validationText(TKeys.tehsilRequired.tr)
+              : const SizedBox.shrink(),
         ),
       ],
     );
@@ -527,23 +538,24 @@ class CityLocalityPickerFields extends StatelessWidget {
       await showModalBottomSheet<void>(
         context: navContext,
         isScrollControlled: true,
+        useSafeArea: true,
+        constraints: const BoxConstraints(maxWidth: 560),
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppSizes.sheetRadius),
+          ),
         ),
         builder: (sheetContext) {
-          return SafeArea(
-            top: false,
-            child: _ReactiveLocalitySearchSheet(
-              title: TKeys.selectTehsilTitle.tr,
-              picker: picker,
-              onSelected: (item) async {
-                picker.onLocalitySelected(item);
-                if (sheetContext.mounted) {
-                  Navigator.pop(sheetContext);
-                }
-              },
-            ),
+          return _ReactiveLocalitySearchSheet(
+            title: TKeys.selectTehsilTitle.tr,
+            picker: picker,
+            onSelected: (item) async {
+              picker.onLocalitySelected(item);
+              if (sheetContext.mounted) {
+                Navigator.pop(sheetContext);
+              }
+            },
           );
         },
       );
@@ -564,33 +576,34 @@ class CityLocalityPickerFields extends StatelessWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppSizes.sheetRadius),
+        ),
       ),
       builder: (sheetContext) {
-        return SafeArea(
-          top: false,
-          child: _LocationSearchSheet(
-            title: title,
-            items: items,
-            displayLabel: displayLabel,
-            onSelected: (item) async {
-              if (closeBeforeAwait) {
-                // Run sync selection (city set) then close — load continues after.
-                final future = onSelected(item);
-                if (sheetContext.mounted) {
-                  Navigator.pop(sheetContext);
-                }
-                await future;
-                return;
-              }
-              await onSelected(item);
+        return _LocationSearchSheet(
+          title: title,
+          items: items,
+          displayLabel: displayLabel,
+          onSelected: (item) async {
+            if (closeBeforeAwait) {
+              // Run sync selection (city set) then close — load continues after.
+              final future = onSelected(item);
               if (sheetContext.mounted) {
                 Navigator.pop(sheetContext);
               }
-            },
-          ),
+              await future;
+              return;
+            }
+            await onSelected(item);
+            if (sheetContext.mounted) {
+              Navigator.pop(sheetContext);
+            }
+          },
         );
       },
     );
@@ -628,10 +641,10 @@ class _DropdownField extends StatelessWidget {
       // Keep tappable even while spinner shows — never hard-lock the field.
       onTap: enabled ? onTap : null,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(10.r),
+          borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
           border: Border.all(color: AppColors.borderLight, width: 1),
         ),
         child: Row(
@@ -644,8 +657,6 @@ class _DropdownField extends StatelessWidget {
                       ? AppColors.textPrimaryLight
                       : AppColors.textHintLight,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
             if (isLoading)
@@ -717,135 +728,31 @@ class _ReactiveLocalitySearchSheetState
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+    return EmployerPickerBody(
+      title: widget.title,
+      search: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        style: AppTextStyles.inputText,
+        decoration: employerPickerSearchDecoration(TKeys.searchPlaceholder.tr),
       ),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-        ),
-        padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 12.h),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 36.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: AppColors.borderLight,
-                  borderRadius: BorderRadius.circular(2.r),
-                ),
-              ),
-            ),
-            SizedBox(height: 14.h),
-            Text(
-              widget.title,
-              style: AppTextStyles.heading4.copyWith(fontSize: 16.sp),
-            ),
-            SizedBox(height: 12.h),
-            TextField(
-              controller: _ctrl,
-              autofocus: true,
-              style: AppTextStyles.inputText,
-              decoration: InputDecoration(
-                hintText: TKeys.searchPlaceholder.tr,
-                hintStyle: AppTextStyles.inputText.copyWith(
-                  color: AppColors.textHintLight,
-                ),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  size: 20.sp,
-                  color: AppColors.textSecondaryLight,
-                ),
-                filled: true,
-                fillColor: AppColors.surfaceLight,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                  borderSide: BorderSide(color: AppColors.borderLight),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                  borderSide: BorderSide(color: AppColors.borderLight),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                  borderSide: const BorderSide(color: AppColors.primary),
-                ),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 10.h,
-                ),
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Obx(() {
-              final loading = widget.picker.isLoadingLocalities.value;
-              final items =
-                  List<Map<String, dynamic>>.from(widget.picker.localities);
-              final filtered = _filtered(items);
-
-              if (loading && items.isEmpty) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32.h),
-                  child: const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  ),
-                );
-              }
-
-              if (items.isEmpty) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24.h),
-                  child: Center(
-                    child: Text(
-                      TKeys.noLocalitiesAvailable.tr,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textHintLight,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                );
-              }
-
-              return Flexible(
-                child: filtered.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 24.h),
-                          child: Text(
-                            TKeys.noResultsFound.tr,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.textHintLight,
-                            ),
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: filtered.length,
-                        itemBuilder: (_, i) {
-                          final item = filtered[i];
-                          return ListTile(
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 4.w,
-                            ),
-                            title: Text(
-                              localityDisplayLabel(item),
-                              style: AppTextStyles.bodyMedium,
-                            ),
-                            onTap: () => widget.onSelected(item),
-                          );
-                        },
-                      ),
-              );
-            }),
-          ],
-        ),
-      ),
+      results: Obx(() {
+        final loading = widget.picker.isLoadingLocalities.value;
+        final items = widget.picker.localities.toList();
+        if (loading && items.isEmpty) {
+          return const SliverToBoxAdapter(
+            child: Padding(padding: EdgeInsets.all(24), child: AppLoader()),
+          );
+        }
+        return _locationResults(
+          _filtered(items),
+          displayLabel: localityDisplayLabel,
+          emptyLabel: items.isEmpty
+              ? TKeys.noLocalitiesAvailable.tr
+              : TKeys.noResultsFound.tr,
+          onSelected: widget.onSelected,
+        );
+      }),
     );
   }
 }
@@ -900,119 +807,58 @@ class _LocationSearchSheetState extends State<_LocationSearchSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+    return EmployerPickerBody(
+      title: widget.title,
+      search: TextField(
+        controller: _ctrl,
+        autofocus: true,
+        style: AppTextStyles.inputText,
+        decoration: employerPickerSearchDecoration(TKeys.searchPlaceholder.tr),
       ),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-        ),
-        padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 12.h),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 36.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: AppColors.borderLight,
-                  borderRadius: BorderRadius.circular(2.r),
-                ),
-              ),
-            ),
-            SizedBox(height: 14.h),
-            Text(
-              widget.title,
-              style: AppTextStyles.heading4.copyWith(fontSize: 16.sp),
-            ),
-            SizedBox(height: 12.h),
-            TextField(
-              controller: _ctrl,
-              autofocus: true,
-              style: AppTextStyles.inputText,
-              decoration: InputDecoration(
-                hintText: TKeys.searchPlaceholder.tr,
-                hintStyle: AppTextStyles.inputText.copyWith(
-                  color: AppColors.textHintLight,
-                ),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  size: 20.sp,
-                  color: AppColors.textSecondaryLight,
-                ),
-                filled: true,
-                fillColor: AppColors.surfaceLight,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                  borderSide: BorderSide(color: AppColors.borderLight),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                  borderSide: BorderSide(color: AppColors.borderLight),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                  borderSide: const BorderSide(color: AppColors.primary),
-                ),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 10.h,
-                ),
-              ),
-            ),
-            SizedBox(height: 8.h),
-            if (widget.items.isEmpty)
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 24.h),
-                child: Center(
-                  child: Text(
-                    TKeys.noOptionsAvailable.tr,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textHintLight,
-                    ),
-                  ),
-                ),
-              )
-            else
-              Flexible(
-                child: _filtered.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 24.h),
-                          child: Text(
-                            TKeys.noResultsFound.tr,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.textHintLight,
-                            ),
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: _filtered.length,
-                        itemBuilder: (_, i) {
-                          final item = _filtered[i];
-                          return ListTile(
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 4.w,
-                            ),
-                            title: Text(
-                              widget.displayLabel(item),
-                              style: AppTextStyles.bodyMedium,
-                            ),
-                            onTap: () => widget.onSelected(item),
-                          );
-                        },
-                      ),
-              ),
-          ],
+      results: _locationResults(
+        _filtered,
+        displayLabel: widget.displayLabel,
+        emptyLabel: widget.items.isEmpty
+            ? TKeys.noOptionsAvailable.tr
+            : TKeys.noResultsFound.tr,
+        onSelected: widget.onSelected,
+      ),
+    );
+  }
+}
+
+Widget _locationResults(
+  List<Map<String, dynamic>> items, {
+  required String Function(Map<String, dynamic>) displayLabel,
+  required String emptyLabel,
+  required Future<void> Function(Map<String, dynamic>) onSelected,
+}) {
+  if (items.isEmpty) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Text(
+          emptyLabel,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodyMedium.copyWith(
+            color: AppColors.textSecondaryLight,
+          ),
         ),
       ),
     );
   }
+
+  return SliverList.builder(
+    itemCount: items.length,
+    itemBuilder: (_, index) {
+      final item = items[index];
+      return ListTile(
+        minTileHeight: AppSizes.touchTarget,
+        title: Text(displayLabel(item), style: AppTextStyles.bodyMedium),
+        onTap: () => onSelected(item),
+      );
+    },
+  );
 }
 
 int? parseLocationId(dynamic value) {

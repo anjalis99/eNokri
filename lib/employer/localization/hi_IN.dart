@@ -33,7 +33,7 @@ const Map<String, String> hiIN = {
 
   // OTP
   TKeys.verificationTitle: 'सत्यापन',
-  TKeys.verificationSubtitle: 'पर भेजा गया @len अंकों का OTP दर्ज करें ',
+  TKeys.verificationSubtitle: '@mobile पर भेजा गया @len अंकों का कोड दर्ज करें।',
   TKeys.logIn: 'लॉग इन करें',
   TKeys.resend: 'पुनः भेजें ',
   TKeys.otpSentTo: 'OTP भेजा गया ',
@@ -120,6 +120,8 @@ const Map<String, String> hiIN = {
   TKeys.audienceNonprofessional: 'सामान्य नौकरी',
   TKeys.audienceBoth: 'दोनों (शिक्षित व सामान्य)',
   TKeys.openings: 'रिक्तियों की संख्या',
+  TKeys.increaseOpenings: 'रिक्तियों की संख्या बढ़ाएँ',
+  TKeys.decreaseOpenings: 'रिक्तियों की संख्या घटाएँ',
   TKeys.postJob: 'नौकरी पोस्ट करें',
   TKeys.jobActive: 'सक्रिय',
   TKeys.jobPaused: 'रुका हुआ',
@@ -418,7 +420,7 @@ const Map<String, String> hiIN = {
   TKeys.pleaseSelectSubcategory: 'कृपया उपश्रेणी चुनें',
   TKeys.yourInfoSafe: 'आपकी जानकारी सुरक्षित रखी जाएगी',
   TKeys.employer: 'नियोक्ता',
-  TKeys.helloGreeting: 'नमस्ते! 👋',
+  TKeys.helloGreeting: 'नमस्ते,',
   TKeys.heroEmployerTagline: 'नौकरी देने वालों के लिए ऐप',
 
   // Home redesign
@@ -563,6 +565,8 @@ const Map<String, String> hiIN = {
   TKeys.unlockPremiumFeatures: 'प्रीमियम सुविधाएँ अनलॉक करें',
   TKeys.activePlan: 'सक्रिय प्लान',
   TKeys.noActivePlan: 'कोई सक्रिय प्लान नहीं',
+  TKeys.noSubscriptionPlans: 'कोई सदस्यता प्लान उपलब्ध नहीं है।',
+  TKeys.staticPageEmpty: 'कोई सामग्री उपलब्ध नहीं है।',
   TKeys.subscribeToPostJobs: 'नौकरी पोस्ट करने के लिए सब्सक्राइब करें',
   TKeys.jobPostsLabel: 'जॉब पोस्ट',
   TKeys.resumeViewsLabel: 'रिज़्यूमे व्यू',

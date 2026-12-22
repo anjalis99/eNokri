@@ -9,6 +9,9 @@ import '../../../theme/app_text_styles.dart';
 import '../../../widgets/app_back_button.dart';
 import '../../../utils/scroll_helpers.dart';
 import '../../../widgets/empty_state_widget.dart';
+import '../../../widgets/employer_form_layout.dart';
+import '../../../widgets/list_search_bar.dart';
+import '../../../widgets/recruitment_components.dart';
 import '../../../widgets/shimmer_loader.dart';
 import '../../../localization/translation_keys.dart';
 
@@ -28,63 +31,68 @@ class CandidatesListScreen extends GetView<CandidatesController> {
     return DefaultTabController(
       length: _statusTabs.length,
       child: Scaffold(
-        appBar: AppBar(
-          leading: const AppBackButton(),
-          title: Text(TKeys.candidates.tr, style: AppTextStyles.heading4),
+        appBar: employerFormAppBar(
+          context,
+          TKeys.candidates.tr,
+          const AppBackButton(),
           centerTitle: false,
-          bottom: TabBar(
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: Colors.white,
-            isScrollable: true,
-            onTap: (i) {
-              controller.setStatus(_statusTabs[i]['value'] as String?);
-            },
-            tabs: _statusTabs
-                .map((t) => Tab(text: (t['labelKey'] as String).tr))
-                .toList(),
-          ),
         ),
-        body: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-              child: Text(
-                TKeys.candidatesIntro.tr,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondaryLight,
-                  height: 1.4,
+        body: RecruitmentContent(
+          child: Column(
+            children: [
+              TabBar(
+                labelColor: AppColors.secondary,
+                unselectedLabelColor: AppColors.textSecondaryLight,
+                indicatorColor: AppColors.secondary,
+                labelStyle: AppTextStyles.buttonSmall,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                onTap: (i) {
+                  controller.setStatus(_statusTabs[i]['value']);
+                },
+                tabs: _statusTabs
+                    .map((t) => Tab(text: (t['labelKey'] as String).tr))
+                    .toList(),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
+                child: Text(
+                  TKeys.candidatesIntro.tr,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondaryLight,
+                    height: 1.4,
+                  ),
                 ),
               ),
-            ),
-            _buildSearchBar(),
-            Expanded(
-              child: Obx(() {
-                if (controller.isLoading) {
-                  return ListView.separated(
-                    padding: EdgeInsets.all(16.w),
-                    itemCount: 5,
-                    separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                    itemBuilder: (_, __) =>
-                        ShimmerLoader(height: 100.h, borderRadius: 16),
-                  );
-                }
-                if (controller.isError) {
-                  return AppErrorWidget(
-                    message: controller.errorMessage,
-                    onRetry: controller.loadCandidates,
-                  );
-                }
-                if (controller.isEmpty) {
-                  return EmptyStateWidget(
-                    icon: Icons.people_outline_rounded,
-                    message: TKeys.noCandidatesYet.tr,
-                  );
-                }
-                return _buildList();
-              }),
-            ),
-          ],
+              _buildSearchBar(),
+              Expanded(
+                child: Obx(() {
+                  if (controller.isLoading) {
+                    return ListView.separated(
+                      padding: EdgeInsets.all(16.w),
+                      itemCount: 5,
+                      separatorBuilder: (_, __) => SizedBox(height: 12.h),
+                      itemBuilder: (_, __) =>
+                          ShimmerLoader(height: 100.h, borderRadius: 16),
+                    );
+                  }
+                  if (controller.isError) {
+                    return AppErrorWidget(
+                      message: controller.errorMessage,
+                      onRetry: controller.loadCandidates,
+                    );
+                  }
+                  if (controller.isEmpty) {
+                    return EmptyStateWidget(
+                      icon: Icons.people_outline_rounded,
+                      message: TKeys.noCandidatesYet.tr,
+                    );
+                  }
+                  return _buildList();
+                }),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -92,23 +100,15 @@ class CandidatesListScreen extends GetView<CandidatesController> {
 
   Widget _buildSearchBar() {
     return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
-      child: TextField(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: ListSearchBar(
         controller: controller.searchCtrl,
-        decoration: InputDecoration(
-          hintText: TKeys.searchCandidatesHint.tr,
-          prefixIcon: const Icon(Icons.search_rounded),
-          suffixIcon: Obx(() => controller.searchCtrl.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear_rounded),
-                  onPressed: () {
-                    controller.searchCtrl.clear();
-                    controller.loadCandidates();
-                  },
-                )
-              : const SizedBox.shrink()),
-        ),
+        hint: TKeys.searchCandidatesHint.tr,
         onChanged: (_) => controller.loadCandidates(),
+        onClear: () {
+          controller.searchCtrl.clear();
+          controller.loadCandidates();
+        },
       ),
     );
   }
@@ -126,8 +126,8 @@ class CandidatesListScreen extends GetView<CandidatesController> {
         physics: EmployerScroll.physics,
         cacheExtent: 700,
         padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
-        itemCount: controller.candidates.length +
-            (controller.isLoadingMore ? 1 : 0),
+        itemCount:
+            controller.candidates.length + (controller.isLoadingMore ? 1 : 0),
         separatorBuilder: (_, __) => SizedBox(height: 12.h),
         itemBuilder: (ctx, i) {
           if (i >= controller.candidates.length) {
@@ -139,15 +139,19 @@ class CandidatesListScreen extends GetView<CandidatesController> {
             );
           }
           final candidate = controller.candidates[i];
-          return Obx(() => CandidateCardWidget(
-            candidate: candidate.copyWith(isSaved: controller.isBookmarkSaved(candidate)),
-            onTap: () =>
-                Get.toNamed(AppRoutes.candidateDetail, arguments: candidate),
-            onStatusChange: (status) =>
-                controller.updateStatus(candidate.id, status),
-            onSave: () => controller.toggleBookmark(candidate),
-            bookmarkBusy: controller.isBookmarkBusy(candidate),
-          ));
+          return Obx(
+            () => CandidateCardWidget(
+              candidate: candidate.copyWith(
+                isSaved: controller.isBookmarkSaved(candidate),
+              ),
+              onTap: () =>
+                  Get.toNamed(AppRoutes.candidateDetail, arguments: candidate),
+              onStatusChange: (status) =>
+                  controller.updateStatus(candidate.id, status),
+              onSave: () => controller.toggleBookmark(candidate),
+              bookmarkBusy: controller.isBookmarkBusy(candidate),
+            ),
+          );
         },
       ),
     );

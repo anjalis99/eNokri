@@ -1,254 +1,181 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../../shared/share_app.dart';
-import 'settings_controller.dart';
 import '../../constants/app_constants.dart';
-import '../../routes/app_routes.dart';
 import '../../localization/translation_keys.dart';
+import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_back_button.dart';
+import '../../widgets/common_loader.dart';
+import '../../widgets/employer_form_layout.dart';
+import '../../widgets/employer_page_content.dart';
+import 'settings_controller.dart';
 
 class SettingsScreen extends GetView<SettingsController> {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(
-        leading: const AppBackButton(),
-        title: Text(TKeys.settings.tr, style: AppTextStyles.heading4),
-        centerTitle: true,
+      appBar: employerFormAppBar(
+        context,
+        TKeys.settings.tr,
+        const AppBackButton(),
       ),
-      body: ListView(
-        padding: EdgeInsets.all(16.w),
-        children: [
-          // Appearance / dark-mode toggle removed — app is light-mode only.
-
-          // ── Language ────────────────────────────────────
-          _sectionLabel(TKeys.language.tr, isDark),
-          Obx(() {
-            final lang = controller.langCtrl.locale.languageCode;
-            return _buildCard(isDark, [
-              _radioTile(
-                isDark: isDark,
-                title: TKeys.english.tr,
-                value: 'en',
-                groupValue: lang,
-                onChanged: (_) =>
-                    controller.langCtrl.changeLanguage('en', 'US'),
-              ),
-              _radioTile(
-                isDark: isDark,
-                title: TKeys.hindi.tr,
-                value: 'hi',
-                groupValue: lang,
-                onChanged: (_) =>
-                    controller.langCtrl.changeLanguage('hi', 'IN'),
-              ),
-            ]);
-          }),
-          SizedBox(height: 12.h),
-
-          // ── Notifications ───────────────────────────────
-          _sectionLabel(TKeys.notifications.tr, isDark),
-          _buildCard(isDark, [
-            Obx(() => _switchTile(
-                  isDark: isDark,
-                  icon: Icons.notifications_outlined,
-                  title: TKeys.notifications.tr,
-                  value: controller.notificationsEnabled,
-                  onChanged: controller.toggleNotifications,
-                )),
-          ]),
-          SizedBox(height: 12.h),
-
-          // ── About ───────────────────────────────────────
-          _sectionLabel(TKeys.about.tr, isDark),
-          Obx(() => _buildCard(isDark, [
-                _navTile(
-                  isDark: isDark,
-                  icon: Icons.share_outlined,
-                  title: TKeys.shareApp.tr,
-                  onTap: shareApp,
-                ),
-                _navTile(
-                  isDark: isDark,
-                  icon: Icons.info_outline_rounded,
-                  title: TKeys.aboutUs.tr,
-                  onTap: () => Get.toNamed(AppRoutes.about),
-                ),
-                if (controller.pagesLoading)
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 14.h),
-                    child: Center(
-                      child: SizedBox(
-                        width: 24.w,
-                        height: 24.w,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: AppColors.primary,
+      body: EmployerPageContent(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            _sectionHeading(TKeys.language.tr),
+            Obx(
+              () => EmployerPanel(
+                padding: EdgeInsets.zero,
+                child: RadioGroup<String>(
+                  groupValue: controller.langCtrl.locale.languageCode,
+                  onChanged: (value) {
+                    if (value == 'en') {
+                      controller.langCtrl.changeLanguage('en', 'US');
+                    }
+                    if (value == 'hi') {
+                      controller.langCtrl.changeLanguage('hi', 'IN');
+                    }
+                  },
+                  child: Column(
+                    children: [
+                      RadioListTile<String>(
+                        title: Text(
+                          TKeys.english.tr,
+                          style: AppTextStyles.bodyMedium,
                         ),
+                        value: 'en',
+                        activeColor: AppColors.primary,
                       ),
-                    ),
-                  )
-                else ...[
-                  if (controller.hasPage('privacy_policy'))
-                    _navTile(
-                      isDark: isDark,
-                      icon: Icons.privacy_tip_outlined,
-                      title: TKeys.privacyPolicy.tr,
-                      onTap: () => controller.openPage('privacy_policy'),
-                    ),
-                  if (controller.hasPage('terms_and_conditions'))
-                    _navTile(
-                      isDark: isDark,
-                      icon: Icons.description_outlined,
-                      title: TKeys.termsConditions.tr,
-                      onTap: () =>
-                          controller.openPage('terms_and_conditions'),
-                    ),
-                  if (controller.hasPage('employer_policy'))
-                    _navTile(
-                      isDark: isDark,
-                      icon: Icons.business_center_outlined,
-                      title: TKeys.employerPolicy.tr,
-                      onTap: () => controller.openPage('employer_policy'),
-                    ),
-                ],
-                _navTile(
-                  isDark: isDark,
-                  icon: Icons.info_outline_rounded,
-                  title: TKeys.appVersion.tr,
-                  onTap: null,
-                  trailing: Text(
-                    AppConstants.appVersion,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: isDark
-                          ? AppColors.textHintDark
-                          : AppColors.textHintLight,
-                    ),
+                      const Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: AppColors.borderLight,
+                      ),
+                      RadioListTile<String>(
+                        title: Text(
+                          TKeys.hindi.tr,
+                          style: AppTextStyles.bodyMedium,
+                        ),
+                        value: 'hi',
+                        activeColor: AppColors.primary,
+                      ),
+                    ],
                   ),
                 ),
-              ])),
-          SizedBox(height: 24.h),
-        ],
-      ),
-    );
-  }
-
-  // ── Helpers ──────────────────────────────────────────────────────────────
-
-  Widget _sectionLabel(String label, bool isDark) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 4.h, 0, 8.h),
-      child: Text(
-        label,
-        style: AppTextStyles.labelMedium.copyWith(
-          color: isDark
-              ? AppColors.textSecondaryDark
-              : AppColors.textSecondaryLight,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            EmployerPanel(
+              padding: EdgeInsets.zero,
+              child: Obx(
+                () => SwitchListTile(
+                  secondary: const Icon(
+                    Icons.notifications_outlined,
+                    color: AppColors.secondary,
+                  ),
+                  title: Text(
+                    TKeys.notifications.tr,
+                    style: AppTextStyles.bodyMedium,
+                  ),
+                  value: controller.notificationsEnabled,
+                  onChanged: controller.toggleNotifications,
+                  activeThumbColor: AppColors.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            _sectionHeading(TKeys.about.tr),
+            EmployerPanel(
+              padding: EdgeInsets.zero,
+              child: Obx(() {
+                final rows = [
+                  _link(Icons.share_outlined, TKeys.shareApp.tr, shareApp),
+                  _link(
+                    Icons.info_outline_rounded,
+                    TKeys.aboutUs.tr,
+                    () => Get.toNamed(AppRoutes.about),
+                  ),
+                  if (controller.pagesLoading)
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: AppLoader(size: 22),
+                    )
+                  else ...[
+                    if (controller.hasPage('privacy_policy'))
+                      _link(
+                        Icons.privacy_tip_outlined,
+                        TKeys.privacyPolicy.tr,
+                        () => controller.openPage('privacy_policy'),
+                      ),
+                    if (controller.hasPage('terms_and_conditions'))
+                      _link(
+                        Icons.description_outlined,
+                        TKeys.termsConditions.tr,
+                        () => controller.openPage('terms_and_conditions'),
+                      ),
+                    if (controller.hasPage('employer_policy'))
+                      _link(
+                        Icons.business_center_outlined,
+                        TKeys.employerPolicy.tr,
+                        () => controller.openPage('employer_policy'),
+                      ),
+                  ],
+                  ListTile(
+                    leading: const Icon(
+                      Icons.info_outline_rounded,
+                      color: AppColors.secondary,
+                    ),
+                    title: Text(
+                      TKeys.appVersion.tr,
+                      style: AppTextStyles.bodyMedium,
+                    ),
+                    subtitle: Text(
+                      AppConstants.appVersion,
+                      style: AppTextStyles.bodySmall,
+                    ),
+                  ),
+                ];
+                return Column(
+                  children: [
+                    for (final (index, row) in rows.indexed) ...[
+                      if (index > 0)
+                        const Divider(
+                          height: 1,
+                          indent: 16,
+                          endIndent: 16,
+                          color: AppColors.borderLight,
+                        ),
+                      row,
+                    ],
+                  ],
+                );
+              }),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildCard(bool isDark, List<Widget> children) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark : AppColors.cardLight,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: isDark ? AppColors.borderDark : AppColors.borderLight,
-        ),
-        boxShadow: AppColors.cardShadow,
-      ),
-      child: Column(children: children),
-    );
-  }
+  Widget _sectionHeading(String title) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Semantics(
+      header: true,
+      child: Text(title, style: AppTextStyles.heading4),
+    ),
+  );
 
-  Widget _switchTile({
-    required bool isDark,
-    required IconData icon,
-    required String title,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return SwitchListTile(
-      secondary: Icon(icon, size: 20.sp, color: AppColors.primary),
-      title: Text(
-        title,
-        style: AppTextStyles.bodyMedium.copyWith(
-          color: isDark
-              ? AppColors.textPrimaryDark
-              : AppColors.textPrimaryLight,
-        ),
-      ),
-      value: value,
-      onChanged: onChanged,
-      activeColor: AppColors.primary,
-      dense: true,
-    );
-  }
-
-  Widget _radioTile({
-    required bool isDark,
-    required String title,
-    required String value,
-    required String groupValue,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return RadioListTile<String>(
-      title: Text(
-        title,
-        style: AppTextStyles.bodyMedium.copyWith(
-          color: isDark
-              ? AppColors.textPrimaryDark
-              : AppColors.textPrimaryLight,
-        ),
-      ),
-      value: value,
-      groupValue: groupValue,
-      onChanged: onChanged,
-      activeColor: AppColors.primary,
-      dense: true,
-    );
-  }
-
-  Widget _navTile({
-    required bool isDark,
-    required IconData icon,
-    required String title,
-    required VoidCallback? onTap,
-    Widget? trailing,
-  }) {
-    return ListTile(
-      leading: Icon(icon, size: 20.sp, color: AppColors.primary),
-      title: Text(
-        title,
-        style: AppTextStyles.bodyMedium.copyWith(
-          color: isDark
-              ? AppColors.textPrimaryDark
-              : AppColors.textPrimaryLight,
-        ),
-      ),
-      trailing: trailing ??
-          (onTap != null
-              ? Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18.sp,
-                  color: isDark
-                      ? AppColors.textHintDark
-                      : AppColors.textHintLight,
-                )
-              : null),
-      onTap: onTap,
-      dense: true,
-    );
-  }
+  Widget _link(IconData icon, String title, VoidCallback onTap) => ListTile(
+    leading: Icon(icon, color: AppColors.secondary),
+    title: Text(title, style: AppTextStyles.bodyMedium),
+    trailing: const Icon(Icons.chevron_right_rounded),
+    onTap: onTap,
+  );
 }

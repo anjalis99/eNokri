@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_text_styles.dart';
 
-/// Reusable CTA button — Container/InkWell based (avoids M3 ElevatedButton
-/// grey-surface bugs on some OEM devices).
+import '../theme/app_colors.dart';
+import '../theme/app_sizes.dart';
+import '../theme/app_text_styles.dart';
+import 'common_loader.dart';
+
+/// Employer call to action with a minimum height and a wrapping label.
 class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
   final bool isOutlined;
-  final bool fitLabel;
   final double? width;
   final double height;
   final IconData? prefixIcon;
@@ -24,109 +24,76 @@ class AppButton extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.isOutlined = false,
-    this.fitLabel = false,
     this.width,
-    this.height = 52,
+    this.height = AppSizes.buttonHeight,
     this.prefixIcon,
     this.backgroundColor,
     this.textColor,
-    this.borderRadius = 12,
+    this.borderRadius = AppSizes.buttonRadius,
   });
 
   @override
   Widget build(BuildContext context) {
-    final effectiveWidth = width ?? double.infinity;
-    final bg = backgroundColor ?? AppColors.primary;
-    final fg = textColor ?? Colors.white;
+    final background = backgroundColor ?? AppColors.primary;
+    final foreground = isOutlined ? background : textColor ?? Colors.white;
     final enabled = onPressed != null && !isLoading;
-    final radius = BorderRadius.circular(borderRadius.r);
-    // Use .r (not .h) so button height stays stable across devices.
-    final btnHeight = height.r.clamp(44.0, 60.0);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(borderRadius),
+      side: isOutlined
+          ? BorderSide(color: background, width: 1.5)
+          : BorderSide.none,
+    );
+    final labelWidget = Text(
+      label,
+      style: AppTextStyles.button.copyWith(color: foreground),
+      textAlign: TextAlign.center,
+    );
 
-    if (isOutlined) {
-      return SizedBox(
-        width: effectiveWidth,
-        height: btnHeight,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: isLoading ? label : null,
+      child: SizedBox(
+        width: width ?? double.infinity,
         child: Material(
-          color: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: BorderSide(color: bg, width: 1.5),
-          ),
+          color: isOutlined
+              ? Colors.transparent
+              : enabled
+              ? background
+              : background.withValues(alpha: 0.55),
+          shape: shape,
           child: InkWell(
             onTap: enabled ? onPressed : null,
-            borderRadius: radius,
-            child: Center(child: _buildChild(bg)),
-          ),
-        ),
-      );
-    }
-
-    return SizedBox(
-      width: effectiveWidth,
-      height: btnHeight,
-      child: Material(
-        color: enabled ? bg : bg.withValues(alpha: 0.55),
-        borderRadius: radius,
-        child: InkWell(
-          onTap: enabled ? onPressed : null,
-          borderRadius: radius,
-          child: Center(child: _buildChild(fg)),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildChild(Color color) {
-    if (isLoading) {
-      return SizedBox(
-        width: 22.r,
-        height: 22.r,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.5,
-          valueColor: AlwaysStoppedAnimation<Color>(
-            isOutlined ? AppColors.primary : Colors.white,
-          ),
-        ),
-      );
-    }
-    if (prefixIcon != null) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(prefixIcon, size: 20.sp, color: color),
-          SizedBox(width: 8.w),
-          Flexible(
-            child: Text(
-              label,
-              style: AppTextStyles.button.copyWith(color: color),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            customBorder: shape,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: height.clamp(48.0, double.infinity),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Center(
+                  heightFactor: 1,
+                  child: isLoading
+                      ? AppLoader(size: 22, color: foreground)
+                      : prefixIcon == null
+                      ? labelWidget
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(prefixIcon, size: 20, color: foreground),
+                            const SizedBox(width: 8),
+                            Flexible(child: labelWidget),
+                          ],
+                        ),
+                ),
+              ),
             ),
           ),
-        ],
-      );
-    }
-    if (fitLabel) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10.w),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            maxLines: 1,
-            style: AppTextStyles.button.copyWith(color: color),
-          ),
         ),
-      );
-    }
-    return Text(
-      label,
-      style: AppTextStyles.button.copyWith(color: color),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
+      ),
     );
   }
 }

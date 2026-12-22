@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/base_controller.dart';
@@ -14,6 +13,8 @@ import '../../../utils/validators.dart';
 import '../../../utils/profile_sync.dart';
 import '../../../utils/form_focus_helper.dart';
 import '../../../widgets/common_button.dart';
+import '../../../widgets/employer_form_layout.dart';
+import '../../../widgets/common_loader.dart';
 import '../../../widgets/common_text_field.dart';
 import '../../../widgets/city_locality_picker.dart';
 import '../../../localization/translation_keys.dart';
@@ -359,65 +360,39 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      bottom: true,
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: AppColors.screenBackground,
-          elevation: 0,
-          centerTitle: true,
-          leading: IconButton(
-            icon: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: Colors.black,
-              size: 20,
-            ),
-            onPressed: () => AppNavigator.back(),
-          ),
-          title: Text(
-            TKeys.personalInformation.tr,
-            style: AppTextStyles.heading4.copyWith(
-              color: Colors.black,
-              fontWeight: FontWeight.w600,
-            ),
+    return Scaffold(
+      appBar: employerFormAppBar(
+        context,
+        TKeys.personalInformation.tr,
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => AppNavigator.back(),
+        ),
+      ),
+      body: EmployerFormWithSave(
+        action: Obx(
+          () => AppButton(
+            label: TKeys.updateProfile.tr,
+            isLoading: ctrl.isLoading,
+            onPressed: ctrl.saveProfile,
           ),
         ),
-        body: Obx(
+        child: Obx(
           () => Stack(
             children: [
               Form(
                 key: ctrl.formKey,
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 20.w,
-                    vertical: 24.h,
-                  ),
-                  child: _buildFormFields(context),
-                ),
+                child: EmployerFormScroll(child: _buildFormFields(context)),
               ),
               if (ctrl.isLoadingProfile.value)
                 Positioned.fill(
                   child: ColoredBox(
                     color: Colors.white.withValues(alpha: 0.65),
-                    child: const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primary,
-                      ),
-                    ),
+                    child: const AppLoader(),
                   ),
                 ),
             ],
-          ),
-        ),
-        bottomNavigationBar: Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 24.h),
-          child: Obx(
-            () => AppButton(
-              label: TKeys.updateProfile.tr,
-              isLoading: ctrl.isLoading,
-              onPressed: ctrl.saveProfile,
-            ),
           ),
         ),
       ),
@@ -440,46 +415,45 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     alignment: Alignment.bottomRight,
                     children: [
                       CircleAvatar(
-                        radius: 44.r,
+                        radius: 44,
                         backgroundColor: Colors.grey.shade200,
-                        backgroundImage:
-                            file != null
-                                ? FileImage(file) as ImageProvider
-                                : (url != null && url.isNotEmpty)
-                                ? NetworkImage(url)
-                                : null,
-                        child:
-                            (file == null && (url == null || url.isEmpty))
-                                ? Icon(
-                                  Icons.person_rounded,
-                                  size: 44.sp,
-                                  color: Colors.grey.shade400,
-                                )
-                                : null,
+                        backgroundImage: file != null
+                            ? FileImage(file) as ImageProvider
+                            : (url != null && url.isNotEmpty)
+                            ? NetworkImage(url)
+                            : null,
+                        child: (file == null && (url == null || url.isEmpty))
+                            ? Icon(
+                                Icons.person_rounded,
+                                size: 44,
+                                color: Colors.grey.shade400,
+                              )
+                            : null,
                       ),
                       CircleAvatar(
-                        radius: 13.r,
+                        radius: 13,
                         backgroundColor: AppColors.primary,
                         child: Icon(
                           Icons.camera_alt_rounded,
-                          size: 13.sp,
+                          size: 13,
                           color: Colors.white,
                         ),
                       ),
                     ],
                   ),
                 ),
-                SizedBox(height: 10.h),
+                SizedBox(height: 10),
                 Text(
                   ctrl.displayName.value.isNotEmpty
                       ? ctrl.displayName.value
                       : TKeys.yourName.tr,
-                  style: AppTextStyles.labelLarge.copyWith(
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.cardTitle.copyWith(
                     fontWeight: FontWeight.w600,
                     color: Colors.black,
                   ),
                 ),
-                SizedBox(height: 2.h),
+                SizedBox(height: 2),
                 if (ctrl.displayMobile.value.isNotEmpty)
                   Text(
                     '+91 ${ctrl.displayMobile.value}',
@@ -491,7 +465,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             );
           }),
         ),
-        SizedBox(height: 28.h),
+        SizedBox(height: 28),
         AppTextField(
           label: TKeys.fullName.tr,
           hint: TKeys.fullNameHint.tr,
@@ -500,16 +474,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           onChanged: (_) => ctrl.markFormEdited(),
           validator: Validators.fullName,
         ),
-        SizedBox(height: 20.h),
+        SizedBox(height: 20),
         AppTextField(
           label: TKeys.contactNumber.tr,
-          hint: '9512345780',
+          hint: '00000 00000',
           controller: ctrl.mobileCtrl,
           readOnly: true,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.next,
           prefixIcon: Padding(
-            padding: EdgeInsetsDirectional.only(start: 14.w, end: 0),
+            padding: EdgeInsetsDirectional.only(start: 14, end: 0),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -519,13 +493,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                SizedBox(width: 8.w),
-                Container(
-                  width: 1,
-                  height: 20.h,
-                  color: AppColors.borderLight,
-                ),
-                SizedBox(width: 4.w),
+                SizedBox(width: 8),
+                Container(width: 1, height: 20, color: AppColors.borderLight),
+                SizedBox(width: 4),
               ],
             ),
           ),
@@ -534,7 +504,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             minHeight: 0,
           ),
         ),
-        SizedBox(height: 20.h),
+        SizedBox(height: 20),
         KeyedSubtree(
           key: ctrl.locationSectionKey,
           child: CityLocalityPickerFields(
@@ -542,7 +512,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             onError: ctrl.showError,
           ),
         ),
-        SizedBox(height: 20.h),
+        SizedBox(height: 20),
         AppTextField(
           label: TKeys.address.tr,
           hint: TKeys.addressHint.tr,
@@ -552,7 +522,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           onChanged: (_) => ctrl.markFormEdited(),
           validator: Validators.address,
         ),
-        SizedBox(height: 20.h),
+        SizedBox(height: 20),
         AppTextField(
           label: TKeys.emailId.tr,
           hint: TKeys.emailHint.tr,
@@ -567,52 +537,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _showPhotoOptions(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
-      ),
-      builder:
-          (_) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(height: 8.h),
-                Container(
-                  width: 40.w,
-                  height: 4.h,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2.r),
-                  ),
-                ),
-                SizedBox(height: 12.h),
-                ListTile(
-                  leading: Icon(
-                    Icons.camera_alt_rounded,
-                    color: AppColors.primary,
-                  ),
-                  title: Text(TKeys.takePhoto.tr),
-                  onTap: () {
-                    Get.back();
-                    ctrl.pickPhoto(ImageSource.camera);
-                  },
-                ),
-                ListTile(
-                  leading: Icon(
-                    Icons.photo_library_rounded,
-                    color: AppColors.primary,
-                  ),
-                  title: Text(TKeys.chooseFromGallery.tr),
-                  onTap: () {
-                    Get.back();
-                    ctrl.pickPhoto(ImageSource.gallery);
-                  },
-                ),
-                SizedBox(height: 8.h),
-              ],
-            ),
-          ),
+    showEmployerPhotoSourceSheet(
+      context,
+      cameraLabel: TKeys.takePhoto.tr,
+      galleryLabel: TKeys.chooseFromGallery.tr,
+      onCamera: () {
+        Get.back();
+        ctrl.pickPhoto(ImageSource.camera);
+      },
+      onGallery: () {
+        Get.back();
+        ctrl.pickPhoto(ImageSource.gallery);
+      },
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../localization/translation_keys.dart';
 import '../../../routes/app_routes.dart';
 import '../../../theme/app_colors.dart';
+import '../../../widgets/common_button.dart';
 import '../../../../shared/guidance/how_it_works_step_row.dart';
 import '../../../../shared/guidance/role_intro_scaffold.dart';
 
@@ -77,6 +78,11 @@ class EmployerIntroScreen extends StatelessWidget {
       ],
       primaryCtaLabel: TKeys.employerIntroRegisterCta.tr,
       onPrimaryCta: () => Get.toNamed(AppRoutes.signup),
+      primaryButtonBuilder: (label, onPressed) => AppButton(
+        label: label,
+        onPressed: onPressed,
+        backgroundColor: AppColors.primaryDark,
+      ),
       secondaryCtaLabel: TKeys.employerIntroLoginCta.tr,
       onSecondaryCta: () => Get.toNamed(AppRoutes.login),
     );

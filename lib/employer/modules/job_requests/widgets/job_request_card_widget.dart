@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:get/get.dart';
 import '../../../../shared/card_status_row.dart';
+import '../../jobs/widgets/job_card_elements.dart';
 import '../../../localization/translation_keys.dart';
 import '../../../models/user_requirement_model.dart';
 import '../../../theme/app_colors.dart';
@@ -10,6 +9,7 @@ import '../../../theme/app_text_styles.dart';
 import '../../../utils/helpers.dart';
 import '../../../widgets/premium_chip_widget.dart';
 import '../../../widgets/status_chip_widget.dart';
+import '../../../widgets/recruitment_components.dart';
 
 class JobRequestCardWidget extends StatelessWidget {
   final UserRequirementModel request;
@@ -33,53 +33,33 @@ class JobRequestCardWidget extends StatelessWidget {
         status == 'shortlisted' || status == 'hired' || status == 'rejected';
     final dateText = request.displayDate;
     final locationText = request.locationDisplay;
+    final contactText = request.contactHidden
+        ? (request.contactEmail ?? '').trim()
+        : request.contactDisplay;
     final details = (request.jobDetails ?? '').trim();
-    final userName =
-        (request.userName ?? '').trim().isNotEmpty
-            ? request.userName!
-            : TKeys.userFallback.tr;
+    final userName = (request.userName ?? '').trim().isNotEmpty
+        ? request.userName!
+        : TKeys.userFallback.tr;
     final accent = showStatusBadge
         ? Helpers.statusColor(status)
         : AppColors.primary;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: showStatusBadge
-              ? accent.withValues(alpha: 0.22)
-              : AppColors.borderLight,
-        ),
-        // Lighter shadow keeps home/nearby list scrolling smooth on mid-range GPUs.
-        boxShadow: compact ? null : AppColors.cardShadow,
-      ),
-      padding: EdgeInsets.all(compact ? 12 : 14.w),
+    return RecruitmentCard(
+      borderColor: showStatusBadge
+          ? accent.withValues(alpha: 0.24)
+          : AppColors.borderLight,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (categoryLabel != null || showStatusBadge) ...[
             CardStatusRow(
+              sizeStatusToContent: true,
               content: categoryLabel == null
                   ? const SizedBox.shrink()
-                  : Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
-                      borderRadius: BorderRadius.circular(20.r),
-                      border: Border.all(color: AppColors.borderLight),
+                  : Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: JobCardTag(label: categoryLabel),
                     ),
-                    child: Text(
-                      categoryLabel,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textSecondaryLight,
-                        fontSize: 10.sp,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ),
               status: showStatusBadge
                   ? StatusChip(
                       status: status,
@@ -91,53 +71,51 @@ class JobRequestCardWidget extends StatelessWidget {
                     )
                   : null,
             ),
-            SizedBox(height: 10.h),
+            const SizedBox(height: 10),
           ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _UserAvatar(
-                name: userName,
-                photoUrl: request.profilePhoto,
-                size: compact ? 40 : 48.w,
-                compact: compact,
+              RecruitmentAvatar(
+                photo: request.profilePhoto,
+                initials: Helpers.initialsFromName(userName),
+                size: compact ? 40 : 48,
               ),
-              SizedBox(width: 12.w),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       userName,
-                      style: AppTextStyles.labelLarge.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: AppTextStyles.cardTitle,
                       maxLines: isDetail ? null : 2,
                       overflow: isDetail ? null : TextOverflow.ellipsis,
                     ),
                     if (request.premiumBadge != null ||
                         (request.contactHidden && !isDetail)) ...[
-                      SizedBox(height: 6.h),
+                      const SizedBox(height: 6),
                       Wrap(
-                        spacing: 6.w,
-                        runSpacing: 4.h,
+                        spacing: 6,
+                        runSpacing: 6,
                         children: [
                           if (request.premiumBadge != null)
                             PremiumChip(label: request.premiumBadge),
                           if (request.contactHidden && !isDetail)
                             StatusChip(
                               status: 'not_available',
-                              customLabel: request.availabilityTag ??
+                              customLabel:
+                                  request.availabilityTag ??
                                   TKeys.notAvailable.tr,
                             ),
                         ],
                       ),
                     ],
                     if (details.isNotEmpty) ...[
-                      SizedBox(height: 6.h),
+                      const SizedBox(height: 6),
                       Text(
                         details,
-                        style: AppTextStyles.labelSmall.copyWith(
+                        style: AppTextStyles.cardSubtitle.copyWith(
                           color: AppColors.textSecondaryLight,
                           height: 1.35,
                         ),
@@ -146,99 +124,14 @@ class JobRequestCardWidget extends StatelessWidget {
                       ),
                     ],
                     if (compact &&
-                        (request.experienceLabel?.trim().isNotEmpty ?? false)) ...[
-                      const SizedBox(height: 4),
+                        (request.experienceLabel?.trim().isNotEmpty ??
+                            false)) ...[
+                      const SizedBox(height: 6),
                       Text(
                         request.experienceLabel!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelSmall.copyWith(
+                        style: AppTextStyles.bodySmall.copyWith(
                           color: AppColors.textSecondaryLight,
-                          fontWeight: FontWeight.w600,
                         ),
-                      ),
-                    ],
-                    // Date / location / call below name+status
-                    if (dateText.isNotEmpty ||
-                        locationText.isNotEmpty ||
-                        request.contactDisplay.isNotEmpty) ...[
-                      SizedBox(height: 10.h),
-                      Wrap(
-                        spacing: 12.w,
-                        runSpacing: 6.h,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (dateText.isNotEmpty)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 12.sp,
-                                  color: AppColors.textHintLight,
-                                ),
-                                SizedBox(width: 4.w),
-                                Flexible(
-                                  child: Text(
-                                    dateText,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTextStyles.labelSmall.copyWith(
-                                      color: AppColors.textHintLight,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          if (locationText.isNotEmpty)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  size: 13.sp,
-                                  color: AppColors.textHintLight,
-                                ),
-                                SizedBox(width: 3.w),
-                                ConstrainedBox(
-                                  constraints: BoxConstraints(maxWidth: 140.w),
-                                  child: Text(
-                                    locationText,
-                                    style: AppTextStyles.labelSmall.copyWith(
-                                      color: AppColors.textHintLight,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          if (request.contactDisplay.isNotEmpty)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.phone_outlined,
-                                  size: 13.sp,
-                                  color: AppColors.activeStatus,
-                                ),
-                                SizedBox(width: 3.w),
-                                ConstrainedBox(
-                                  constraints: BoxConstraints(maxWidth: 140.w),
-                                  child: Text(
-                                    request.contactDisplay,
-                                    style: AppTextStyles.labelSmall.copyWith(
-                                      color: AppColors.activeStatus,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                        ],
                       ),
                     ],
                   ],
@@ -246,66 +139,33 @@ class JobRequestCardWidget extends StatelessWidget {
               ),
             ],
           ),
-
+          if (dateText.isNotEmpty ||
+              locationText.isNotEmpty ||
+              contactText.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              children: [
+                if (dateText.isNotEmpty)
+                  RecruitmentMeta(
+                    icon: Icons.calendar_today_outlined,
+                    label: dateText,
+                  ),
+                if (locationText.isNotEmpty)
+                  RecruitmentMeta(
+                    icon: Icons.location_on_outlined,
+                    label: locationText,
+                  ),
+                if (contactText.isNotEmpty)
+                  RecruitmentMeta(
+                    icon: Icons.phone_outlined,
+                    label: contactText,
+                  ),
+              ],
+            ),
+          ],
         ],
-      ),
-    );
-  }
-}
-
-class _UserAvatar extends StatelessWidget {
-  final String name;
-  final String? photoUrl;
-
-  final double size;
-  final bool compact;
-
-  const _UserAvatar({
-    required this.name,
-    required this.size,
-    required this.compact,
-    this.photoUrl,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final initial = Helpers.initialsFromName(name);
-    final fallback = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: compact ? AppColors.secondary : null,
-        gradient: compact
-            ? null
-            : const LinearGradient(
-                colors: [Color(0xFF7B61FF), Color(0xFF3B8BFF)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-        borderRadius: BorderRadius.circular(12.r),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        initial,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 16.sp,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-
-    if (photoUrl == null || photoUrl!.isEmpty) return fallback;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12.r),
-      child: CachedNetworkImage(
-        imageUrl: photoUrl!,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        placeholder: (_, __) => fallback,
-        errorWidget: (_, __, ___) => fallback,
       ),
     );
   }

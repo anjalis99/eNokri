@@ -15,7 +15,7 @@ class AppLogoWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final w = width.w;
+    final w = width.w.clamp(0.0, width);
     return SizedBox(
       width: w,
       child: AspectRatio(
@@ -51,7 +51,7 @@ class AppLogoSmall extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final w = width.w;
+    final w = width.w.clamp(0.0, width);
     final logo = SizedBox(
       width: w,
       height: height?.h ?? (w / logoAspect),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../../core/base_controller.dart';
@@ -9,6 +8,8 @@ import '../../../repositories/profile_repository.dart';
 import '../../../utils/validators.dart';
 import '../../../utils/form_focus_helper.dart';
 import '../../../widgets/common_button.dart';
+import '../../../widgets/employer_form_layout.dart';
+import '../../../widgets/common_loader.dart';
 import '../../../widgets/common_text_field.dart';
 import '../../../localization/translation_keys.dart';
 import '../../../theme/app_colors.dart';
@@ -161,55 +162,48 @@ class HrInfoScreen extends StatelessWidget {
         ? Get.find<HrInfoController>()
         : Get.put(HrInfoController());
 
-    return SafeArea(
-      top: false,
-      bottom: true,
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: AppColors.screenBackground,
-          elevation: 0,
-          centerTitle: true,
-          leading: IconButton(
-            icon: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: Colors.black,
-              size: 20,
-            ),
-            onPressed: () => AppNavigator.back(),
-          ),
-          title: Text(
-            TKeys.hrInformation.tr,
-            style: AppTextStyles.heading4.copyWith(
-              color: Colors.black,
-              fontWeight: FontWeight.w600,
-            ),
+    return Scaffold(
+      appBar: employerFormAppBar(
+        context,
+        TKeys.hrInformation.tr,
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => AppNavigator.back(),
+        ),
+      ),
+      body: EmployerFormWithSave(
+        action: Obx(
+          () => AppButton(
+            label: TKeys.update.tr,
+            isLoading: ctrl.isSaving.value,
+            onPressed: ctrl.isInitialLoading.value ? null : ctrl.saveHrInfo,
           ),
         ),
-        body: Obx(() {
+        child: Obx(() {
           if (ctrl.isInitialLoading.value) {
-            return const Center(child: CircularProgressIndicator());
+            return const AppLoader();
           }
           return Form(
             key: ctrl.formKey,
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
+            child: EmployerFormScroll(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // HR Name
                   AppTextField(
                     label: TKeys.hrName.tr,
-                    hint: 'Shreya Patel',
+                    hint: TKeys.hrNameHint.tr,
                     controller: ctrl.nameCtrl,
                     textInputAction: TextInputAction.next,
                     validator: (v) => Validators.required(v, TKeys.hrName.tr),
                   ),
-                  SizedBox(height: 20.h),
+                  SizedBox(height: 20),
 
                   // Contact Number
                   AppTextField(
                     label: TKeys.contactNumber.tr,
-                    hint: '9512345780',
+                    hint: '00000 00000',
                     controller: ctrl.mobileCtrl,
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
@@ -218,7 +212,7 @@ class HrInfoScreen extends StatelessWidget {
                       LengthLimitingTextInputFormatter(10),
                     ],
                     prefixIcon: Padding(
-                      padding: EdgeInsetsDirectional.only(start: 14.w, end: 0),
+                      padding: EdgeInsetsDirectional.only(start: 14, end: 0),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -228,13 +222,13 @@ class HrInfoScreen extends StatelessWidget {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          SizedBox(width: 8.w),
+                          SizedBox(width: 8),
                           Container(
                             width: 1,
-                            height: 20.h,
+                            height: 20,
                             color: AppColors.borderLight,
                           ),
-                          SizedBox(width: 4.w),
+                          SizedBox(width: 4),
                         ],
                       ),
                     ),
@@ -244,12 +238,12 @@ class HrInfoScreen extends StatelessWidget {
                     ),
                     validator: Validators.mobile,
                   ),
-                  SizedBox(height: 20.h),
+                  SizedBox(height: 20),
 
                   // Email ID
                   AppTextField(
                     label: TKeys.emailId.tr,
-                    hint: 'hr@example.com',
+                    hint: TKeys.enterEmailAddress.tr,
                     controller: ctrl.emailCtrl,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.done,
@@ -265,16 +259,6 @@ class HrInfoScreen extends StatelessWidget {
             ),
           );
         }),
-        bottomNavigationBar: Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 24.h),
-          child: Obx(
-            () => AppButton(
-              label: TKeys.update.tr,
-              isLoading: ctrl.isSaving.value,
-              onPressed: ctrl.isInitialLoading.value ? null : ctrl.saveHrInfo,
-            ),
-          ),
-        ),
       ),
     );
   }

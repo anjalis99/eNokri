@@ -7,6 +7,7 @@ import '../../../localization/translation_keys.dart';
 import '../../../models/user_requirement_model.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
+import '../../../widgets/recruitment_components.dart';
 import '../../../utils/candidate_availability.dart';
 import '../../../utils/helpers.dart';
 import '../job_request_detail_controller.dart';
@@ -50,9 +51,9 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: AppTextStyles.labelLarge.copyWith(fontWeight: FontWeight.w700),
+    return Semantics(
+      header: true,
+      child: Text(title, style: AppTextStyles.heading3),
     );
   }
 }
@@ -65,64 +66,79 @@ class _ApplicationInfoSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final qualification = _text(data['qualification']);
     final courseName = _text(data['course_name']);
-    final experienceRaw = _text(data['experience_label']) ??
+    final experienceRaw =
+        _text(data['experience_label']) ??
         _text(data['experience']) ??
         _text(data['total_experience']);
-    final experience =
-        experienceRaw == null ? null : Helpers.experienceLabel(experienceRaw);
+    final experience = experienceRaw == null
+        ? null
+        : Helpers.experienceLabel(experienceRaw);
     final bio = _text(data['bio']) ?? _text(data['about']);
-    final applicationMessage = _text(data['application_message']) ??
-        _text(data['message']);
-    final appliedAt = _text(data['applied_at_display']) ??
+    final applicationMessage =
+        _text(data['application_message']) ?? _text(data['message']);
+    final appliedAt =
+        _text(data['applied_at_display']) ??
         _text(data['application_date']) ??
         _text(data['request_date_display']);
     final address = _text(data['address']);
 
     final rows = <Widget>[];
     if (experience != null) {
-      rows.add(_InfoTile(
-        icon: Icons.work_history_outlined,
-        label: TKeys.experience.tr,
-        value: experience,
-      ));
+      rows.add(
+        _InfoTile(
+          icon: Icons.work_history_outlined,
+          label: TKeys.experience.tr,
+          value: experience,
+        ),
+      );
     }
     if (qualification != null || courseName != null) {
-      rows.add(_InfoTile(
-        icon: Icons.school_outlined,
-        label: TKeys.qualification.tr,
-        value: [
-          if (qualification != null) qualification,
-          if (courseName != null) courseName,
-        ].join(' • '),
-      ));
+      rows.add(
+        _InfoTile(
+          icon: Icons.school_outlined,
+          label: TKeys.qualification.tr,
+          value: [
+            if (qualification != null) qualification,
+            if (courseName != null) courseName,
+          ].join(' • '),
+        ),
+      );
     }
     if (appliedAt != null) {
-      rows.add(_InfoTile(
-        icon: Icons.calendar_today_outlined,
-        label: TKeys.jobRequestDate.tr,
-        value: appliedAt,
-      ));
+      rows.add(
+        _InfoTile(
+          icon: Icons.calendar_today_outlined,
+          label: TKeys.jobRequestDate.tr,
+          value: appliedAt,
+        ),
+      );
     }
     if (address != null) {
-      rows.add(_InfoTile(
-        icon: Icons.home_outlined,
-        label: TKeys.address.tr,
-        value: address,
-      ));
+      rows.add(
+        _InfoTile(
+          icon: Icons.home_outlined,
+          label: TKeys.address.tr,
+          value: address,
+        ),
+      );
     }
     if (bio != null) {
-      rows.add(_InfoTile(
-        icon: Icons.person_outline_rounded,
-        label: TKeys.bio.tr,
-        value: bio,
-      ));
+      rows.add(
+        _InfoTile(
+          icon: Icons.person_outline_rounded,
+          label: TKeys.bio.tr,
+          value: bio,
+        ),
+      );
     }
     if (applicationMessage != null) {
-      rows.add(_InfoTile(
-        icon: Icons.chat_bubble_outline_rounded,
-        label: TKeys.applicationMessage.tr,
-        value: applicationMessage,
-      ));
+      rows.add(
+        _InfoTile(
+          icon: Icons.chat_bubble_outline_rounded,
+          label: TKeys.applicationMessage.tr,
+          value: applicationMessage,
+        ),
+      );
     }
 
     if (rows.isEmpty) return const SizedBox.shrink();
@@ -147,17 +163,20 @@ class _SkillsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final skillTags = (data['skill_tags'] as List<dynamic>?)
+    final skillTags =
+        (data['skill_tags'] as List<dynamic>?)
             ?.map((e) => e.toString().trim())
             .where((e) => e.isNotEmpty)
             .toList() ??
         [];
-    final skills = (data['skills'] as List<dynamic>?)
+    final skills =
+        (data['skills'] as List<dynamic>?)
             ?.map((e) => e.toString().trim())
             .where((e) => e.isNotEmpty)
             .toList() ??
         [];
-    final categories = (data['categories'] as List<dynamic>?)
+    final categories =
+        (data['categories'] as List<dynamic>?)
             ?.map((e) => e.toString().trim())
             .where((e) => e.isNotEmpty)
             .toList() ??
@@ -190,7 +209,8 @@ class _PreferencesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final prefs = <String>[];
-    final raw = data['preferences'] ??
+    final raw =
+        data['preferences'] ??
         data['job_preferences'] ??
         data['user_preferences'];
 
@@ -261,9 +281,10 @@ class _WorkExperienceSection extends StatelessWidget {
     final workExp = workExpRaw is Map<String, dynamic>
         ? workExpRaw
         : workExpRaw is Map
-            ? Map<String, dynamic>.from(workExpRaw)
-            : null;
-    final items = (workExp?['items'] as List<dynamic>?)
+        ? Map<String, dynamic>.from(workExpRaw)
+        : null;
+    final items =
+        (workExp?['items'] as List<dynamic>?)
             ?.whereType<Map<String, dynamic>>()
             .toList() ??
         [];
@@ -295,9 +316,11 @@ class _QualificationsSection extends StatelessWidget {
     final quals = qualsRaw is Map<String, dynamic>
         ? qualsRaw
         : qualsRaw is Map
-            ? Map<String, dynamic>.from(qualsRaw)
-            : null;
-    final items = _uniqueQualItems(quals?['items'] as List<dynamic>? ?? const []);
+        ? Map<String, dynamic>.from(qualsRaw)
+        : null;
+    final items = _uniqueQualItems(
+      quals?['items'] as List<dynamic>? ?? const [],
+    );
     if (items.isEmpty) return const SizedBox.shrink();
 
     return Padding(
@@ -306,8 +329,7 @@ class _QualificationsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _SectionTitle(
-            title:
-                _text(quals?['title']) ?? TKeys.requiredQualifications.tr,
+            title: _text(quals?['title']) ?? TKeys.requiredQualifications.tr,
           ),
           SizedBox(height: 10.h),
           ...items.map((item) => _QualItem(item: item)),
@@ -344,7 +366,8 @@ class _ResumeSection extends StatelessWidget {
     final fileName = resume['file_name'] as String? ?? 'Resume.pdf';
     final sizeLabel = resume['file_size_label'] as String? ?? '';
     final updatedLabel = resume['updated_label'] as String?;
-    final resumeUrl = _text(resume['file_url']) ??
+    final resumeUrl =
+        _text(resume['file_url']) ??
         _text(resume['url']) ??
         _text(resume['download_url']) ??
         _text(resume['path']);
@@ -370,97 +393,18 @@ class _ResumeSection extends StatelessWidget {
         children: [
           _SectionTitle(title: TKeys.resume.tr),
           SizedBox(height: 10.h),
-          Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12.r),
-            child: InkWell(
-              onTap: openResume,
-              borderRadius: BorderRadius.circular(12.r),
-              child: Container(
-                width: double.infinity,
-                padding: EdgeInsets.all(14.w),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12.r),
-                  border: Border.all(color: AppColors.borderLight),
-                  boxShadow: AppColors.cardShadow,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44.r,
-                      height: 44.r,
-                      decoration: BoxDecoration(
-                        color: AppColors.errorLight,
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: Icon(
-                        Icons.picture_as_pdf_rounded,
-                        color: AppColors.error,
-                        size: 24.sp,
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            fileName,
-                            style: AppTextStyles.labelLarge.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          SizedBox(height: 2.h),
-                          Text(
-                            [
-                              if (sizeLabel.isNotEmpty) sizeLabel,
-                              TKeys.pdfDocument.tr,
-                              if (updatedLabel != null &&
-                                  updatedLabel.isNotEmpty)
-                                updatedLabel,
-                            ].join(' • '),
-                            style: AppTextStyles.labelSmall.copyWith(
-                              color: AppColors.textHintLight,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: ctrl.downloadResume,
-                      child: Obx(() {
-                        if (ctrl.isDownloading.value) {
-                          return SizedBox(
-                            width: 36.r,
-                            height: 36.r,
-                            child: const Center(
-                              child: CircularProgressIndicator(
-                                color: AppColors.primary,
-                                strokeWidth: 2,
-                              ),
-                            ),
-                          );
-                        }
-                        return Container(
-                          width: 36.r,
-                          height: 36.r,
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(10.r),
-                          ),
-                          child: Icon(
-                            Icons.download_rounded,
-                            color: AppColors.primary,
-                            size: 20.sp,
-                          ),
-                        );
-                      }),
-                    ),
-                  ],
-                ),
-              ),
+          Obx(
+            () => RecruitmentResumeAction(
+              filename: fileName,
+              subtitle: [
+                if (sizeLabel.isNotEmpty) sizeLabel,
+                TKeys.pdfDocument.tr,
+                if (updatedLabel != null && updatedLabel.isNotEmpty)
+                  updatedLabel,
+              ].join(' • '),
+              open: openResume,
+              download: ctrl.downloadResume,
+              downloading: ctrl.isDownloading.value,
             ),
           ),
         ],
@@ -475,16 +419,8 @@ class _CardBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: AppColors.borderLight),
-        boxShadow: AppColors.cardShadow,
-      ),
-      child: child,
+    return RecruitmentCard(
+      child: SizedBox(width: double.infinity, child: child),
     );
   }
 }
@@ -516,16 +452,16 @@ class _InfoTile extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18.sp, color: AppColors.primary),
-        SizedBox(width: 10.w),
+        Icon(icon, size: 18, color: AppColors.secondary),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 label,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textHintLight,
+                style: AppTextStyles.labelMedium.copyWith(
+                  color: AppColors.textSecondaryLight,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -588,26 +524,19 @@ class _WorkExpItem extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    jobTitle ?? company ?? '',
-                    style: AppTextStyles.labelLarge.copyWith(
-                      color: AppColors.secondary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                if (periodLabel != null)
-                  Text(
-                    periodLabel,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: AppColors.textHintLight,
-                    ),
-                  ),
-              ],
+            Text(
+              jobTitle ?? company ?? '',
+              style: AppTextStyles.cardTitle.copyWith(
+                color: AppColors.secondary,
+              ),
             ),
+            if (periodLabel != null) ...[
+              const SizedBox(height: 4),
+              RecruitmentMeta(
+                icon: Icons.calendar_today_outlined,
+                label: periodLabel,
+              ),
+            ],
             if (company != null && jobTitle != null) ...[
               SizedBox(height: 4.h),
               Text(

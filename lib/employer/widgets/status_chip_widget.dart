@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../theme/app_sizes.dart';
 import '../theme/app_text_styles.dart';
 import '../utils/helpers.dart';
 
@@ -8,9 +8,14 @@ class StatusChip extends StatelessWidget {
   final String? customLabel;
   final IconData? icon;
 
-  const StatusChip({super.key, required this.status, this.customLabel, this.icon});
+  const StatusChip({
+    super.key,
+    required this.status,
+    this.customLabel,
+    this.icon,
+  });
 
-  /// Solid badge style (Active / Inactive / Shortlisted / etc.): colored bg + white text.
+  /// Solid badge style for statuses such as Active, Inactive and Shortlisted.
   static bool usesSolidStyle(String status) {
     final key = status.toLowerCase().trim().replaceAll(' ', '_');
     return key == 'active' ||
@@ -35,31 +40,27 @@ class StatusChip extends StatelessWidget {
     final solid = usesSolidStyle(status);
     final color = Helpers.statusColor(status);
     final bgColor = solid ? color : Helpers.statusBgColor(status);
-    final textColor = solid ? Colors.white : color;
+    final textColor = solid
+        ? (bgColor.computeLuminance() > 0.179 ? Colors.black : Colors.white)
+        : color;
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(20.r),
+        borderRadius: BorderRadius.circular(AppSizes.statusRadius),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13.sp, color: textColor),
-            SizedBox(width: 4.w),
+            Icon(icon, size: 13, color: textColor),
+            const SizedBox(width: 4),
           ],
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: textColor,
-                fontWeight: FontWeight.w700,
-                fontSize: 10.sp,
-              ),
+              style: AppTextStyles.statusBadge.copyWith(color: textColor),
             ),
           ),
         ],

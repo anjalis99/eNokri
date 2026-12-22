@@ -6,6 +6,7 @@ import 'package:ohoenokri/app/themes/app_themes.dart';
 import 'package:ohoenokri/employer/localization/translation_keys.dart';
 import 'package:ohoenokri/employer/modules/candidates/application_detail_controller.dart';
 import 'package:ohoenokri/employer/modules/candidates/screens/application_detail_screen.dart';
+import 'package:ohoenokri/employer/theme/app_colors.dart';
 import 'package:ohoenokri/shared/app_screen_background.dart';
 
 void main() {
@@ -19,16 +20,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Saved candidate'), findsOneWidget);
-      expect(find.byWidgetPredicate((widget) =>
-          widget is Material && widget.color == appScreenBackground), findsWidgets);
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is Material && widget.color == appScreenBackground,
+        ),
+        findsWidgets,
+      );
       expect(find.text('Resume.pdf'), findsOneWidget);
       final bookmark = find.byIcon(Icons.bookmark_rounded);
       final back = find.byIcon(Icons.arrow_back_ios_new_rounded);
       for (final icon in [bookmark, back]) {
         expect(icon, findsOneWidget);
-        final color = tester.widget<Icon>(icon).color ??
+        final color =
+            tester.widget<Icon>(icon).color ??
             IconTheme.of(tester.element(icon)).color;
-        expect(color, Colors.white);
+        expect(
+          color,
+          icon == bookmark
+              ? AppColors.secondary
+              : Theme.of(tester.element(icon)).colorScheme.onSurface,
+        );
       }
       expect(find.text(TKeys.shortlist), findsNothing);
       expect(find.text(TKeys.hire), findsNothing);
@@ -38,7 +49,10 @@ void main() {
     await tester.pumpWidget(
       ScreenUtilInit(
         builder: (_, _) => GetMaterialApp(
-          theme: AppThemes.buildLightTheme(const Color(0xFF2555A0), Colors.white),
+          theme: AppThemes.buildLightTheme(
+            const Color(0xFF2555A0),
+            Colors.white,
+          ),
           home: Scaffold(
             body: TextButton(
               onPressed: () => Get.toNamed(
