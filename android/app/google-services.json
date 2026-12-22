@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "113118633175",
+    "project_id": "oho-enokri",
+    "storage_bucket": "oho-enokri.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:113118633175:android:dd074788dc2d081f286492",
+        "android_client_info": {
+          "package_name": "com.ohoenokri.user"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDGwiUEzvceDYKI_gzmnD3ux1NjhD5ZCPo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:113118633175:android:8911ba398caa9299286492",
+        "android_client_info": {
+          "package_name": "com.ohoenokri.vendor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDGwiUEzvceDYKI_gzmnD3ux1NjhD5ZCPo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
