@@ -37,6 +37,7 @@ class AppLogoSmall extends StatelessWidget {
   final double width;
   final double? height;
   final bool centered;
+  final AlignmentGeometry alignment;
 
   static const double logoAspect = 1.77;
 
@@ -45,6 +46,7 @@ class AppLogoSmall extends StatelessWidget {
     this.width = 170,
     this.height,
     this.centered = true,
+    this.alignment = Alignment.center,
   });
 
   @override
@@ -56,7 +58,7 @@ class AppLogoSmall extends StatelessWidget {
       child: Image.asset(
         AppAssets.logo,
         fit: BoxFit.contain,
-        alignment: Alignment.center,
+        alignment: alignment,
         filterQuality: FilterQuality.high,
         gaplessPlayback: true,
         isAntiAlias: true,

@@ -79,6 +79,7 @@ const Map<String, String> enUS = {
 
   // Dashboard
   TKeys.dashboard: 'Dashboard',
+  TKeys.refreshDashboard: 'Refresh dashboard',
   TKeys.welcome: 'Welcome',
   TKeys.activeJobs: 'Active Jobs',
   TKeys.inactiveJobs: 'Inactive Jobs',

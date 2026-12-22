@@ -79,6 +79,7 @@ const Map<String, String> hiIN = {
 
   // Dashboard
   TKeys.dashboard: 'डैशबोर्ड',
+  TKeys.refreshDashboard: 'डैशबोर्ड रीफ़्रेश करें',
   TKeys.welcome: 'स्वागत है',
   TKeys.activeJobs: 'सक्रिय नौकरियां',
   TKeys.inactiveJobs: 'निष्क्रिय नौकरियां',

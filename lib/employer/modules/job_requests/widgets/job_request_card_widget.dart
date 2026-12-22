@@ -14,11 +14,13 @@ import '../../../widgets/status_chip_widget.dart';
 class JobRequestCardWidget extends StatelessWidget {
   final UserRequirementModel request;
   final bool isDetail;
+  final bool compact;
 
   const JobRequestCardWidget({
     super.key,
     required this.request,
     this.isDetail = false,
+    this.compact = false,
   });
 
   @override
@@ -50,9 +52,9 @@ class JobRequestCardWidget extends StatelessWidget {
               : AppColors.borderLight,
         ),
         // Lighter shadow keeps home/nearby list scrolling smooth on mid-range GPUs.
-        boxShadow: AppColors.cardShadow,
+        boxShadow: compact ? null : AppColors.cardShadow,
       ),
-      padding: EdgeInsets.all(14.w),
+      padding: EdgeInsets.all(compact ? 12 : 14.w),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -94,7 +96,12 @@ class JobRequestCardWidget extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _UserAvatar(name: userName, photoUrl: request.profilePhoto),
+              _UserAvatar(
+                name: userName,
+                photoUrl: request.profilePhoto,
+                size: compact ? 40 : 48.w,
+                compact: compact,
+              ),
               SizedBox(width: 12.w),
               Expanded(
                 child: Column(
@@ -134,8 +141,21 @@ class JobRequestCardWidget extends StatelessWidget {
                           color: AppColors.textSecondaryLight,
                           height: 1.35,
                         ),
-                        maxLines: isDetail ? null : 3,
+                        maxLines: isDetail ? null : (compact ? 2 : 3),
                         overflow: isDetail ? null : TextOverflow.ellipsis,
+                      ),
+                    ],
+                    if (compact &&
+                        (request.experienceLabel?.trim().isNotEmpty ?? false)) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        request.experienceLabel!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: AppColors.textSecondaryLight,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                     // Date / location / call below name+status
@@ -237,20 +257,31 @@ class _UserAvatar extends StatelessWidget {
   final String name;
   final String? photoUrl;
 
-  const _UserAvatar({required this.name, this.photoUrl});
+  final double size;
+  final bool compact;
+
+  const _UserAvatar({
+    required this.name,
+    required this.size,
+    required this.compact,
+    this.photoUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
     final initial = Helpers.initialsFromName(name);
     final fallback = Container(
-      width: 48.w,
-      height: 48.w,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF7B61FF), Color(0xFF3B8BFF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: compact ? AppColors.secondary : null,
+        gradient: compact
+            ? null
+            : const LinearGradient(
+                colors: [Color(0xFF7B61FF), Color(0xFF3B8BFF)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
         borderRadius: BorderRadius.circular(12.r),
       ),
       alignment: Alignment.center,
@@ -270,8 +301,8 @@ class _UserAvatar extends StatelessWidget {
       borderRadius: BorderRadius.circular(12.r),
       child: CachedNetworkImage(
         imageUrl: photoUrl!,
-        width: 48.w,
-        height: 48.w,
+        width: size,
+        height: size,
         fit: BoxFit.cover,
         placeholder: (_, __) => fallback,
         errorWidget: (_, __, ___) => fallback,

@@ -80,6 +80,7 @@ class TKeys {
 
   // Dashboard
   static const String dashboard = 'dashboard';
+  static const String refreshDashboard = 'employer_refresh_dashboard';
   static const String welcome = 'welcome';
   static const String activeJobs = 'active_jobs';
   static const String closedJobs = 'closed_jobs';

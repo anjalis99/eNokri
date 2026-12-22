@@ -11,7 +11,6 @@ import '../dashboard/dashboard_screen.dart';
 import '../jobs/screens/jobs_list_screen.dart';
 import '../../localization/translation_keys.dart';
 import '../../theme/app_colors.dart';
-import '../../theme/app_sizes.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/app_navigator.dart';
 import '../../widgets/common_dialog.dart';
@@ -179,49 +178,60 @@ class _BottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
-            blurRadius: 20,
-            offset: const Offset(0, -6),
+    final labelHeight = MediaQuery.textScalerOf(context).scale(20);
+    return Material(
+      color: AppColors.cardLight,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.borderLight)),
+        ),
+        child: SafeArea(
+          top: false,
+          maintainBottomViewPadding: true,
+          child: SizedBox(
+            height: 46 + labelHeight.clamp(20.0, 48.0),
+            child: Obx(() {
+              final selected = controller.selectedIndex;
+              return Row(
+                children: [
+                  Expanded(
+                    child: _NavItem(
+                      icon: Icons.home_outlined,
+                      activeIcon: Icons.home_rounded,
+                      label: TKeys.home.tr,
+                      selected: selected == 0,
+                      onTap: () => controller.changeTab(0),
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Tooltip(
+                        message: TKeys.postNewJobTitle.tr,
+                        child: IconButton.filled(
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppColors.primaryDark,
+                            foregroundColor: Colors.white,
+                            fixedSize: const Size.square(48),
+                          ),
+                          onPressed: () => controller.openCreateJobSheet(context),
+                          icon: const Icon(Icons.add_rounded, size: 26),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: _NavItem(
+                      icon: Icons.work_outline_rounded,
+                      activeIcon: Icons.work_rounded,
+                      label: TKeys.myJobs.tr,
+                      selected: selected == 1,
+                      onTap: () => controller.changeTab(1),
+                    ),
+                  ),
+                ],
+              );
+            }),
           ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: AppSizes.bottomNavHeight,
-          child: Obx(() {
-            final selected = controller.selectedIndex;
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: _NavItem(
-                    icon: Icons.home_outlined,
-                    activeIcon: Icons.home_rounded,
-                    label: TKeys.home.tr,
-                    selected: selected == 0,
-                    onTap: () => controller.changeTab(0),
-                  ),
-                ),
-                _CreateJobButton(controller: controller),
-                Expanded(
-                  child: _NavItem(
-                    icon: Icons.work_outline_rounded,
-                    activeIcon: Icons.work_rounded,
-                    label: TKeys.myJobs.tr,
-                    selected: selected == 1,
-                    onTap: () => controller.changeTab(1),
-                  ),
-                ),
-              ],
-            );
-          }),
         ),
       ),
     );
@@ -245,78 +255,44 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textSecondaryLight;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        height: AppSizes.bottomNavHeight,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: Icon(
-                selected ? activeIcon : icon,
-                key: ValueKey(selected),
-                size: AppSizes.navIconSize,
-                color: color,
+    final color = selected ? AppColors.secondary : AppColors.textSecondaryLight;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: 56,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.secondaryLight : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Icon(selected ? activeIcon : icon, size: 21, color: color),
               ),
-            ),
-            SizedBox(height: 2.r),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: color,
-                fontSize: 11.sp,
-                height: 1.1,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CreateJobButton extends StatelessWidget {
-  final MainController controller;
-  const _CreateJobButton({required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: AppSizes.bottomNavHeight,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          GestureDetector(
-            onTap: () => controller.openCreateJobSheet(context),
-            child: Container(
-              width: AppSizes.createJobButton,
-              height: AppSizes.createJobButton,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: AppColors.ctaGradient,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.38),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+              const SizedBox(height: 2),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: color,
+                    height: 1.1,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
-                ],
+                ),
               ),
-              child: Icon(
-                Icons.add_rounded,
-                color: Colors.white,
-                size: 26.r,
-              ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
