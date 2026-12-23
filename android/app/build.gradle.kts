@@ -57,7 +57,7 @@ tasks.named("preBuild") {
 }
 
 android {
-    sourceSets.getByName("main").res.srcDir(splashResources)
+    sourceSets.getByName("main").res.srcDir(splashResources.get().asFile)
     namespace = "com.ohoenokri.user"
     compileSdk = 36
     ndkVersion = "28.2.13676358"
